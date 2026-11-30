@@ -9,7 +9,7 @@ from typing import Any
 import fsspec
 import polars as pl
 import pyarrow as pa
-from fsspec_data import DataSource, DataViewFileSystem, FileDataSource
+from fsspec_data import DEFAULT_REGISTRY, DataSource, DataViewFileSystem, FileDataSource
 from polars.io.plugins import register_io_source
 
 from .db import _apply_local_frame_ops, _dialect_from_protocol, _normalize_predicate, scan_db_relation
@@ -145,20 +145,20 @@ def _source_frames(
             return
 
 
-_READERS = {
-    "arrow": pl.read_ipc_stream,
-    "parquet": pl.read_parquet,
-    "csv": pl.read_csv,
-    "jsonl": pl.read_ndjson,
-    "json": pl.read_json,
-}
-
-
 def _scan_file(fs: Any, path: str) -> pl.LazyFrame:
     """Reads a rendered file in full. Used when the view applies schema options, so its rows
     differ from the source's and cannot be pushed down."""
     form = fs.resolve(path).form
-    if form not in _READERS:
-        raise ValueError(f"cannot scan {form} files")
     with fs.open(path, "rb") as file:
-        return _READERS[form](file).lazy()
+        if form == "json":
+            return pl.read_json(file).lazy()
+        codec = DEFAULT_REGISTRY.get(form)
+        schema = None
+        # Older fsspec-data releases expose only encode/decode/streaming capabilities.
+        if getattr(codec.capabilities, "needs_schema", form in {"csv", "jsonl"}):
+            sample_size = 1024 * 1024
+            sample = file.read(sample_size + 1)
+            schema = codec.infer_schema(sample[:sample_size], truncated=len(sample) > sample_size)
+            file.seek(0)
+        decoded = codec.decode_batches(file, schema=schema)
+        return pl.from_arrow(pa.Table.from_batches(decoded.batches, schema=decoded.schema)).lazy()

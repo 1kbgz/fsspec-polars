@@ -136,10 +136,8 @@ def test_sources_read_only_the_projected_and_filtered_columns(memory):
 def test_rendered_files_are_read_by_their_format(memory):
     view = DataViewFileSystem("/data", fs=memory, mapping={"table": ["parquet", "csv", "jsonl", "json", "arrow", "avro"]})
 
-    for name in ("orders.parquet", "orders.csv", "orders.jsonl", "orders.json", "orders.arrow"):
+    for name in ("orders.parquet", "orders.csv", "orders.jsonl", "orders.json", "orders.arrow", "orders.avro"):
         assert paths_mod._scan_file(view, name).collect().height == 3
-    with pytest.raises(ValueError, match="cannot scan avro files"):
-        paths_mod._scan_file(view, "orders.avro")
 
 
 def test_scan_path_reads_local_files_without_fsspec_fuse(tmp_path, monkeypatch):
@@ -184,3 +182,34 @@ def test_source_errors_reach_the_scan(memory):
 
     with pytest.raises(Exception, match="source is gone"):
         paths_mod._scan_source(Failing(), "x").collect()
+
+
+def test_rendered_file_uses_registered_codec(monkeypatch):
+    import io
+    from types import SimpleNamespace
+
+    calls = []
+    batch = pa.record_batch({"amount": [10, 20]})
+
+    class Codec:
+        capabilities = SimpleNamespace(needs_schema=False)
+
+        def decode_batches(self, file, *, schema):
+            calls.append(file.read())
+            return SimpleNamespace(schema=batch.schema, batches=[batch])
+
+    class View:
+        def resolve(self, path):
+            return SimpleNamespace(form="external-format")
+
+        def open(self, path, mode):
+            return io.BytesIO(b"external bytes")
+
+    def get(name):
+        assert name == "external-format"
+        return Codec()
+
+    monkeypatch.setattr(paths_mod.DEFAULT_REGISTRY, "get", get)
+    frame = paths_mod._scan_file(View(), "orders.external-format").collect()
+    assert frame.to_dict(as_series=False) == {"amount": [10, 20]}
+    assert calls == [b"external bytes"]
