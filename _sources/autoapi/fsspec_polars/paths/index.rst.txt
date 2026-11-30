@@ -4,14 +4,6 @@ fsspec_polars.paths
 .. py:module:: fsspec_polars.paths
 
 
-Attributes
-----------
-
-.. autoapisummary::
-
-   fsspec_polars.paths._READERS
-
-
 Functions
 ---------
 
@@ -63,8 +55,6 @@ Module Contents
    The source reads only the projected columns and those the predicate uses, and applies the
    row limit itself only when there is no predicate.
 
-
-.. py:data:: _READERS
 
 .. py:function:: _scan_file(fs: Any, path: str) -> polars.LazyFrame
 

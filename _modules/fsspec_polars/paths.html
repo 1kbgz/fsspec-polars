@@ -598,7 +598,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">fsspec</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSource</span><span class="p">,</span> <span class="n">DataViewFileSystem</span><span class="p">,</span> <span class="n">FileDataSource</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">DataSource</span><span class="p">,</span> <span class="n">DataViewFileSystem</span><span class="p">,</span> <span class="n">FileDataSource</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polars.io.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_io_source</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">_apply_local_frame_ops</span><span class="p">,</span> <span class="n">_dialect_from_protocol</span><span class="p">,</span> <span class="n">_normalize_predicate</span><span class="p">,</span> <span class="n">scan_db_relation</span>
@@ -752,25 +752,25 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<span class="n">_READERS</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"arrow"</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_ipc_stream</span><span class="p">,</span>
-    <span class="s2">"parquet"</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">,</span>
-    <span class="s2">"csv"</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_csv</span><span class="p">,</span>
-    <span class="s2">"jsonl"</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_ndjson</span><span class="p">,</span>
-    <span class="s2">"json"</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_json</span><span class="p">,</span>
-<span class="p">}</span>
-
-
 <div class="viewcode-block" id="_scan_file">
 <a class="viewcode-back" href="../../autoapi/fsspec_polars/paths/index.html#fsspec_polars._scan_file">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">_scan_file</span><span class="p">(</span><span class="n">fs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">LazyFrame</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reads a rendered file in full. Used when the view applies schema options, so its rows</span>
 <span class="sd">    differ from the source's and cannot be pushed down."""</span>
     <span class="n">form</span> <span class="o">=</span> <span class="n">fs</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">form</span>
-    <span class="k">if</span> <span class="n">form</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_READERS</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot scan </span><span class="si">{</span><span class="n">form</span><span class="si">}</span><span class="s2"> files"</span><span class="p">)</span>
     <span class="k">with</span> <span class="n">fs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">_READERS</span><span class="p">[</span><span class="n">form</span><span class="p">](</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">lazy</span><span class="p">()</span></div>
+        <span class="k">if</span> <span class="n">form</span> <span class="o">==</span> <span class="s2">"json"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_json</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">lazy</span><span class="p">()</span>
+        <span class="n">codec</span> <span class="o">=</span> <span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">form</span><span class="p">)</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># Older fsspec-data releases expose only encode/decode/streaming capabilities.</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">codec</span><span class="o">.</span><span class="n">capabilities</span><span class="p">,</span> <span class="s2">"needs_schema"</span><span class="p">,</span> <span class="n">form</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"csv"</span><span class="p">,</span> <span class="s2">"jsonl"</span><span class="p">}):</span>
+            <span class="n">sample_size</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
+            <span class="n">sample</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">sample_size</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">schema</span> <span class="o">=</span> <span class="n">codec</span><span class="o">.</span><span class="n">infer_schema</span><span class="p">(</span><span class="n">sample</span><span class="p">[:</span><span class="n">sample_size</span><span class="p">],</span> <span class="n">truncated</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">sample_size</span><span class="p">)</span>
+            <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">decoded</span> <span class="o">=</span> <span class="n">codec</span><span class="o">.</span><span class="n">decode_batches</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">pl</span><span class="o">.</span><span class="n">from_arrow</span><span class="p">(</span><span class="n">pa</span><span class="o">.</span><span class="n">Table</span><span class="o">.</span><span class="n">from_batches</span><span class="p">(</span><span class="n">decoded</span><span class="o">.</span><span class="n">batches</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">decoded</span><span class="o">.</span><span class="n">schema</span><span class="p">))</span><span class="o">.</span><span class="n">lazy</span><span class="p">()</span></div>
 
 </pre></div>
 

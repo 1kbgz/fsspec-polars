@@ -22,6 +22,7 @@ Functions
    test_paths.test_scan_path_reads_local_files_without_fsspec_fuse
    test_paths.test_sources_are_read_on_one_thread_however_polars_advances_them
    test_paths.test_source_errors_reach_the_scan
+   test_paths.test_rendered_file_uses_registered_codec
 
 
 Module Contents
@@ -52,4 +53,6 @@ Module Contents
 .. py:function:: test_sources_are_read_on_one_thread_however_polars_advances_them(monkeypatch)
 
 .. py:function:: test_source_errors_reach_the_scan(memory)
+
+.. py:function:: test_rendered_file_uses_registered_codec(monkeypatch)
 
