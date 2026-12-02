@@ -36,6 +36,7 @@ Functions
    test_kafka.test_scan_kafka_reads_redpanda
    test_kafka.test_scan_kafka_source_runs_on_the_calling_thread
    test_kafka.test_predicates_narrow_only_what_they_bound
+   test_kafka.test_kafka_bounds_survive_an_unsupported_conjunct
 
 
 Module Contents
@@ -90,4 +91,6 @@ Module Contents
 .. py:function:: test_scan_kafka_source_runs_on_the_calling_thread(monkeypatch)
 
 .. py:function:: test_predicates_narrow_only_what_they_bound(monkeypatch)
+
+.. py:function:: test_kafka_bounds_survive_an_unsupported_conjunct()
 

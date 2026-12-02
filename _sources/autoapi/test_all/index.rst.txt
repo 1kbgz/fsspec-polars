@@ -28,6 +28,7 @@ Functions
    test_all.test_scan_db_sql_uses_query_pushdown
    test_all.test_scan_db_sql_filters_locally_when_sql_pushdown_fails
    test_all.test_sql_pushdown_helpers_use_polars_io_tools_when_installed
+   test_all.test_database_pushes_supported_conjunct_before_local_filter_and_limit
 
 
 Module Contents
@@ -86,4 +87,6 @@ Module Contents
 .. py:function:: test_scan_db_sql_filters_locally_when_sql_pushdown_fails(monkeypatch)
 
 .. py:function:: test_sql_pushdown_helpers_use_polars_io_tools_when_installed()
+
+.. py:function:: test_database_pushes_supported_conjunct_before_local_filter_and_limit(tmp_path, monkeypatch, sql_scan)
 

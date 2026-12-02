@@ -23,6 +23,8 @@ Functions
    test_paths.test_sources_are_read_on_one_thread_however_polars_advances_them
    test_paths.test_source_errors_reach_the_scan
    test_paths.test_rendered_file_uses_registered_codec
+   test_paths.test_structured_scan_keeps_residual_columns_and_limits_after_filtering
+   test_paths.test_structured_parquet_scan_avoids_pruned_row_group_reads
 
 
 Module Contents
@@ -44,7 +46,7 @@ Module Contents
 
 .. py:function:: test_source_frames_apply_projection_predicate_and_limit_per_batch(memory)
 
-.. py:function:: test_sources_read_only_the_projected_and_filtered_columns(memory)
+.. py:function:: test_sources_read_only_the_projected_and_filtered_columns(memory, monkeypatch)
 
 .. py:function:: test_rendered_files_are_read_by_their_format(memory)
 
@@ -55,4 +57,8 @@ Module Contents
 .. py:function:: test_source_errors_reach_the_scan(memory)
 
 .. py:function:: test_rendered_file_uses_registered_codec(monkeypatch)
+
+.. py:function:: test_structured_scan_keeps_residual_columns_and_limits_after_filtering(tmp_path)
+
+.. py:function:: test_structured_parquet_scan_avoids_pruned_row_group_reads(tmp_path, monkeypatch)
 

@@ -123,6 +123,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/test_filters/index.html">
+      <span class="fd-link-text">test_filters</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <details class="fd-folder">
       <summary class="fd-folder-summary" title="Toggle section: fsspec_polars">
         <a class="fd-link" href="../autoapi/fsspec_polars/index.html">
@@ -135,6 +140,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_polars/db/index.html">
       <span class="fd-link-text">fsspec_polars.db</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_polars/filters/index.html">
+      <span class="fd-link-text">fsspec_polars.filters</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -195,6 +205,9 @@
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#enable-sql-translation">Enable SQL translation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#filter-parquet-before-reading-unrelated-row-groups">Filter Parquet before reading unrelated row groups</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#register-a-backend-s-scan">Register a backend’s scan</a>
@@ -283,6 +296,23 @@ mounted database view reach the database:</p>
 <p>Unsupported predicates run locally. See <a class="reference internal" href="explanation.html"><span class="std std-doc">Query pushdown and materialization</span></a>
 for the resulting read costs and the <a class="reference internal" href="reference.html"><span class="std std-doc">reference</span></a> for path-query handling.</p>
 </section>
+<section id="filter-parquet-before-reading-unrelated-row-groups">
+<h2>Filter Parquet before reading unrelated row groups<a class="headerlink" href="#filter-parquet-before-reading-unrelated-row-groups" title="Link to this heading">¶</a></h2>
+<p>With the pushdown extra and an fsspec-data installation exposing <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code>, use
+<code class="docutils literal notranslate"><span class="pre">scan_path</span></code> with ordinary Polars expressions:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">orders</span> <span class="o">=</span> <span class="n">scan_path</span><span class="p">(</span><span class="s2">"s3://warehouse/orders.parquet"</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">orders</span><span class="o">.</span><span class="n">filter</span><span class="p">((</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">1000</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="s2">"^A"</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">collect</span><span class="p">()</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>The integer comparison can skip Parquet row groups. The string expression runs locally,
+and the limit counts rows that pass both filters. Older fsspec-data versions run the full
+filter locally. See the <a class="reference internal" href="reference.html#partial-filter-pushdown"><span class="std std-ref">supported translations</span></a>.</p>
+</section>
 <section id="register-a-backend-s-scan">
 <h2>Register a backend’s scan<a class="headerlink" href="#register-a-backend-s-scan" title="Link to this heading">¶</a></h2>
 <p>For a custom database protocol that accepts fsspec-db relation paths and returns Arrow
@@ -357,6 +387,9 @@ register the provider there, and pass it as <code class="docutils literal notran
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#enable-sql-translation">Enable SQL translation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#filter-parquet-before-reading-unrelated-row-groups">Filter Parquet before reading unrelated row groups</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#register-a-backend-s-scan">Register a backend’s scan</a>

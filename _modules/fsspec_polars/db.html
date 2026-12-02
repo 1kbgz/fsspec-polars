@@ -527,6 +527,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/test_filters/index.html">
+      <span class="fd-link-text">test_filters</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <details class="fd-folder">
       <summary class="fd-folder-summary" title="Toggle section: fsspec_polars">
         <a class="fd-link" href="../../autoapi/fsspec_polars/index.html">
@@ -539,6 +544,11 @@ window.runMermaid = runMermaid;</script>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_polars/db/index.html">
       <span class="fd-link-text">fsspec_polars.db</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_polars/filters/index.html">
+      <span class="fd-link-text">fsspec_polars.filters</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -609,6 +619,8 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polars.io.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_io_source</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="kn">import</span> <span class="n">ipc</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">.filters</span><span class="w"> </span><span class="kn">import</span> <span class="n">_partition</span><span class="p">,</span> <span class="n">_read_columns</span>
+
 <span class="n">_PATH_QUERY_KEYS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"columns"</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">,</span> <span class="s2">"where"</span><span class="p">}</span>
 <span class="n">_RELATION_EXTENSIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">".arrow"</span><span class="p">,</span> <span class="s2">".parquet"</span><span class="p">,</span> <span class="s2">".csv"</span><span class="p">,</span> <span class="s2">".jsonl"</span><span class="p">)</span>
 
@@ -636,17 +648,19 @@ window.runMermaid = runMermaid;</script>
         <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">]:</span>
         <span class="n">predicate_expr</span> <span class="o">=</span> <span class="n">_normalize_predicate</span><span class="p">(</span><span class="n">predicate</span><span class="p">)</span>
-        <span class="n">predicate_sql</span> <span class="o">=</span> <span class="n">_predicate_to_sql</span><span class="p">(</span><span class="n">predicate_expr</span><span class="p">,</span> <span class="n">dialect</span><span class="p">)</span> <span class="k">if</span> <span class="n">predicate_expr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
-        <span class="n">predicate_pushed</span> <span class="o">=</span> <span class="n">predicate_expr</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">predicate_sql</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="n">accepted</span><span class="p">,</span> <span class="n">residual</span> <span class="o">=</span> <span class="n">_partition</span><span class="p">(</span><span class="n">predicate_expr</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">expr</span><span class="p">:</span> <span class="n">_predicate_to_sql</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">dialect</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">predicate_sql</span> <span class="o">=</span> <span class="n">_predicate_to_sql</span><span class="p">(</span><span class="n">accepted</span><span class="p">,</span> <span class="n">dialect</span><span class="p">)</span> <span class="k">if</span> <span class="n">accepted</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">accepted</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">predicate_sql</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">residual</span> <span class="o">=</span> <span class="n">predicate_expr</span>
 
         <span class="n">read_path</span> <span class="o">=</span> <span class="n">_relation_arrow_path</span><span class="p">(</span>
             <span class="n">path</span><span class="p">,</span>
-            <span class="n">columns</span><span class="o">=</span><span class="n">with_columns</span> <span class="k">if</span> <span class="n">predicate_pushed</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">columns</span><span class="o">=</span><span class="n">_read_columns</span><span class="p">(</span><span class="n">with_columns</span><span class="p">,</span> <span class="n">residual</span><span class="p">),</span>
             <span class="n">where</span><span class="o">=</span><span class="n">predicate_sql</span><span class="p">,</span>
-            <span class="n">limit</span><span class="o">=</span><span class="n">n_rows</span> <span class="k">if</span> <span class="n">predicate_pushed</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">limit</span><span class="o">=</span><span class="n">n_rows</span> <span class="k">if</span> <span class="n">residual</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">frame</span> <span class="o">=</span> <span class="n">_read_arrow_frame</span><span class="p">(</span><span class="n">fs</span><span class="o">.</span><span class="n">cat_file</span><span class="p">(</span><span class="n">read_path</span><span class="p">))</span>
-        <span class="n">frame</span> <span class="o">=</span> <span class="n">_apply_local_frame_ops</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">with_columns</span><span class="p">,</span> <span class="n">predicate_expr</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">predicate_pushed</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span> <span class="n">n_rows</span><span class="p">)</span>
+        <span class="n">frame</span> <span class="o">=</span> <span class="n">_apply_local_frame_ops</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">with_columns</span><span class="p">,</span> <span class="n">residual</span><span class="p">,</span> <span class="n">n_rows</span><span class="p">)</span>
         <span class="k">yield from</span> <span class="n">_yield_frame</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">register_io_source</span><span class="p">(</span><span class="n">source_generator</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">source_schema</span><span class="p">)</span></div>
@@ -676,13 +690,19 @@ window.runMermaid = runMermaid;</script>
         <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">]:</span>
         <span class="n">predicate_expr</span> <span class="o">=</span> <span class="n">_normalize_predicate</span><span class="p">(</span><span class="n">predicate</span><span class="p">)</span>
-        <span class="n">can_push_predicate</span> <span class="o">=</span> <span class="n">predicate_expr</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">_predicate_to_sql</span><span class="p">(</span><span class="n">predicate_expr</span><span class="p">,</span> <span class="n">dialect</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-
-        <span class="n">final_sql</span> <span class="o">=</span> <span class="n">_sql_with_pushdowns</span><span class="p">(</span><span class="n">sql</span><span class="p">,</span> <span class="n">dialect</span><span class="p">,</span> <span class="n">with_columns</span><span class="p">,</span> <span class="n">predicate_expr</span><span class="p">,</span> <span class="n">n_rows</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">)</span> <span class="k">if</span> <span class="n">can_push_predicate</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">accepted</span><span class="p">,</span> <span class="n">residual</span> <span class="o">=</span> <span class="n">_partition</span><span class="p">(</span><span class="n">predicate_expr</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">expr</span><span class="p">:</span> <span class="n">_predicate_to_sql</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span> <span class="n">dialect</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">final_sql</span> <span class="o">=</span> <span class="n">_sql_with_pushdowns</span><span class="p">(</span>
+            <span class="n">sql</span><span class="p">,</span>
+            <span class="n">dialect</span><span class="p">,</span>
+            <span class="n">_read_columns</span><span class="p">(</span><span class="n">with_columns</span><span class="p">,</span> <span class="n">residual</span><span class="p">),</span>
+            <span class="n">accepted</span><span class="p">,</span>
+            <span class="n">n_rows</span> <span class="k">if</span> <span class="n">residual</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">batch_size</span><span class="p">,</span>
+        <span class="p">)</span>
         <span class="n">pushed</span> <span class="o">=</span> <span class="n">final_sql</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="n">table</span> <span class="o">=</span> <span class="n">fs</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">final_sql</span> <span class="ow">or</span> <span class="n">_strip_sql</span><span class="p">(</span><span class="n">sql</span><span class="p">))</span>
         <span class="n">frame</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">from_arrow</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
-        <span class="n">frame</span> <span class="o">=</span> <span class="n">_apply_local_frame_ops</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">with_columns</span><span class="p">,</span> <span class="n">predicate_expr</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">pushed</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span> <span class="n">n_rows</span><span class="p">)</span>
+        <span class="n">frame</span> <span class="o">=</span> <span class="n">_apply_local_frame_ops</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">with_columns</span><span class="p">,</span> <span class="n">residual</span> <span class="k">if</span> <span class="n">pushed</span> <span class="k">else</span> <span class="n">predicate_expr</span><span class="p">,</span> <span class="n">n_rows</span><span class="p">)</span>
         <span class="k">yield from</span> <span class="n">_yield_frame</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">register_io_source</span><span class="p">(</span><span class="n">source_generator</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">source_schema</span><span class="p">)</span></div>

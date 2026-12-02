@@ -29,8 +29,8 @@ Module Contents
    resolve to the node they come from, so a scan of a mounted ``orders.parquet`` reads the
    database relation instead of the file. Database relations take projection, predicate,
    and row-limit pushdown through ``scan_db_relation``. Other sources read only the columns
-   the scan needs and apply the row limit when there is no predicate; the predicate runs
-   locally. ``registry`` selects protocol-specific scan providers; the default includes
+   the scan needs. Supported predicates use structured scans when available, with unsupported
+   terms applied locally before the row limit. ``registry`` selects protocol-specific scan providers; the default includes
    database and Kafka scans and discovers ``fsspec_polars.scan_providers`` entry points.
 
 
@@ -51,7 +51,7 @@ Module Contents
 
    Frames of ``path`` with projection, predicate, and row limit applied batch by batch.
    The source reads only the projected columns and those the predicate uses, and applies the
-   row limit itself only when there is no predicate.
+   row limit itself only when no local predicate remains.
 
 
 .. py:function:: _scan_file(fs: Any, path: str) -> polars.LazyFrame

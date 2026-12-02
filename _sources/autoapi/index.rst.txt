@@ -9,6 +9,7 @@ This page contains auto-generated API reference documentation [#f1]_.
    /autoapi/test_all/index
    /autoapi/test_paths/index
    /autoapi/test_kafka/index
+   /autoapi/test_filters/index
    /autoapi/fsspec_polars/index
    /autoapi/test_providers/index
 

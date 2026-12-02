@@ -28,7 +28,7 @@
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="fsspec_polars.db" href="db/index.html" />
-    <link rel="prev" title="test_kafka" href="../test_kafka/index.html" />
+    <link rel="prev" title="test_filters" href="../test_filters/index.html" />
     <script>
       (function () {
         var root = document.documentElement;
@@ -123,6 +123,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../test_filters/index.html">
+      <span class="fd-link-text">test_filters</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <details class="fd-folder" open>
       <summary class="fd-folder-summary" title="Toggle section: fsspec_polars">
         <a class="fd-link fd-current" href="#">
@@ -135,6 +140,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="db/index.html">
       <span class="fd-link-text">fsspec_polars.db</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="filters/index.html">
+      <span class="fd-link-text">fsspec_polars.filters</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -267,6 +277,7 @@
 <div class="toctree-wrapper compound">
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="db/index.html">fsspec_polars.db</a></li>
+<li class="toctree-l1"><a class="reference internal" href="filters/index.html">fsspec_polars.filters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="kafka/index.html">fsspec_polars.kafka</a></li>
 <li class="toctree-l1"><a class="reference internal" href="paths/index.html">fsspec_polars.paths</a></li>
 <li class="toctree-l1"><a class="reference internal" href="providers/index.html">fsspec_polars.providers</a></li>
@@ -351,8 +362,8 @@ narrow the read still apply. Pushdown needs the <code class="docutils literal no
 resolve to the node they come from, so a scan of a mounted <code class="docutils literal notranslate"><span class="pre">orders.parquet</span></code> reads the
 database relation instead of the file. Database relations take projection, predicate,
 and row-limit pushdown through <code class="docutils literal notranslate"><span class="pre">scan_db_relation</span></code>. Other sources read only the columns
-the scan needs and apply the row limit when there is no predicate; the predicate runs
-locally. <code class="docutils literal notranslate"><span class="pre">registry</span></code> selects protocol-specific scan providers; the default includes
+the scan needs. Supported predicates use structured scans when available, with unsupported
+terms applied locally before the row limit. <code class="docutils literal notranslate"><span class="pre">registry</span></code> selects protocol-specific scan providers; the default includes
 database and Kafka scans and discovers <code class="docutils literal notranslate"><span class="pre">fsspec_polars.scan_providers</span></code> entry points.</p>
 </dd></dl>
 
@@ -420,11 +431,11 @@ database and Kafka scans and discovers <code class="docutils literal notranslate
 
       </div>
 <nav class="fd-pagination" aria-label="Pagination">
-  <a class="fd-pagination-card fd-pagination-prev" href="../test_kafka/index.html" title="Previous: test_kafka">
+  <a class="fd-pagination-card fd-pagination-prev" href="../test_filters/index.html" title="Previous: test_filters">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m15 18-6-6 6-6"/></svg>
     <span class="fd-pagination-text">
       <span class="fd-pagination-label">Previous</span>
-      <span class="fd-pagination-title">test_kafka</span>
+      <span class="fd-pagination-title">test_filters</span>
     </span>
   </a>
   <a class="fd-pagination-card fd-pagination-next" href="db/index.html" title="Next: fsspec_polars.db">

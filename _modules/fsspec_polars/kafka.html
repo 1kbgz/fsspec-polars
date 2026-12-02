@@ -527,6 +527,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/test_filters/index.html">
+      <span class="fd-link-text">test_filters</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <details class="fd-folder">
       <summary class="fd-folder-summary" title="Toggle section: fsspec_polars">
         <a class="fd-link" href="../../autoapi/fsspec_polars/index.html">
@@ -539,6 +544,11 @@ window.runMermaid = runMermaid;</script>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_polars/db/index.html">
       <span class="fd-link-text">fsspec_polars.db</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_polars/filters/index.html">
+      <span class="fd-link-text">fsspec_polars.filters</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -608,6 +618,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polars.io.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_io_source</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">_apply_local_frame_ops</span><span class="p">,</span> <span class="n">_filesystem</span><span class="p">,</span> <span class="n">_normalize_predicate</span><span class="p">,</span> <span class="n">_read_arrow_frame</span><span class="p">,</span> <span class="n">_yield_frame</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.filters</span><span class="w"> </span><span class="kn">import</span> <span class="n">_conjuncts</span> <span class="k">as</span> <span class="n">_polars_conjuncts</span>
 
 
 <div class="viewcode-block" id="_Bounds">
@@ -697,11 +708,11 @@ window.runMermaid = runMermaid;</script>
         <span class="kn">from</span><span class="w"> </span><span class="nn">sqlglot</span><span class="w"> </span><span class="kn">import</span> <span class="n">exp</span>
     <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">bounds</span>
-    <span class="n">tree</span> <span class="o">=</span> <span class="n">convert_predicate_to_sql</span><span class="p">(</span><span class="n">predicate</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">tree</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">bounds</span>
-    <span class="k">for</span> <span class="n">condition</span> <span class="ow">in</span> <span class="n">_conjuncts</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">exp</span><span class="p">):</span>
-        <span class="n">_narrow</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="n">condition</span><span class="p">,</span> <span class="n">exp</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">expression</span> <span class="ow">in</span> <span class="n">_polars_conjuncts</span><span class="p">(</span><span class="n">predicate</span><span class="p">):</span>
+        <span class="n">tree</span> <span class="o">=</span> <span class="n">convert_predicate_to_sql</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tree</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">condition</span> <span class="ow">in</span> <span class="n">_conjuncts</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">exp</span><span class="p">):</span>
+                <span class="n">_narrow</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="n">condition</span><span class="p">,</span> <span class="n">exp</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">bounds</span></div>
 
 

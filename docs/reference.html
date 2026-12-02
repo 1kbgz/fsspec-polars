@@ -123,6 +123,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/test_filters/index.html">
+      <span class="fd-link-text">test_filters</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <details class="fd-folder">
       <summary class="fd-folder-summary" title="Toggle section: fsspec_polars">
         <a class="fd-link" href="../autoapi/fsspec_polars/index.html">
@@ -135,6 +140,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_polars/db/index.html">
       <span class="fd-link-text">fsspec_polars.db</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_polars/filters/index.html">
+      <span class="fd-link-text">fsspec_polars.filters</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -198,6 +208,9 @@
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#scan-kafka">scan_kafka</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#partial-filter-pushdown">Partial filter pushdown</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#dialects-and-dependencies">Dialects and dependencies</a>
@@ -280,10 +293,12 @@ fsspec. A path rendered by a <code class="docutils literal notranslate"><span cl
 protocol selects a registered provider. An ordinary <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> wrapper uses its
 underlying filesystem for provider lookup; subclasses retain their own scan behavior.
 The provider receives the existing filesystem, including its connection options.
-Without a provider, table nodes scan through the source’s
-<code class="docutils literal notranslate"><span class="pre">DataSource.scan_selected</span></code>. The source reads only the projected columns and the columns the
-predicate uses, and applies the row limit when there is no predicate; the predicate and
-the final projection run locally. A view with
+Without a provider, table nodes use <code class="docutils literal notranslate"><span class="pre">DataSource.scan_request</span></code> when installed fsspec-data
+exposes <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> and the predicate has supported terms. Supported filters execute in
+the source, including Parquet row-group pruning. Older fsspec-data installations and
+unsupported predicates use <code class="docutils literal notranslate"><span class="pre">scan_selected</span></code> with local filtering. The source reads projected
+columns and columns needed by local filters. Row limits reach the source only when no
+local filter remains. A view with
 schema options (<code class="docutils literal notranslate"><span class="pre">converts</span></code>) is read through its rendered file instead, since its rows differ
 from the source’s. A rendered path that is not a table raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
 </section>
@@ -383,9 +398,31 @@ the schema. Each partition is then read as <code class="docutils literal notrans
 a lower bound on <code class="docutils literal notranslate"><span class="pre">timestamp</span></code> starts each read at the offset <code class="docutils literal notranslate"><span class="pre">offsets_for_time</span></code> returns. Converting
 time-zone-aware timestamps needs time zone data, which the extra installs on Windows as
 <code class="docutils literal notranslate"><span class="pre">tzdata</span></code>. Other
-predicates, including <code class="docutils literal notranslate"><span class="pre">|</span></code>, read whole partitions. The full predicate is always applied
+predicates, including <code class="docutils literal notranslate"><span class="pre">|</span></code>, do not narrow reads. Supported <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> terms still narrow reads
+when another term is unsupported. The full predicate is always applied
 to the rows read. A row limit stops reading further partitions, but each partition is
 read whole, because compaction leaves gaps between offsets.</p>
+</section>
+<section id="partial-filter-pushdown">
+<h2>Partial filter pushdown<a class="headerlink" href="#partial-filter-pushdown" title="Link to this heading">¶</a></h2>
+<p>With the <code class="docutils literal notranslate"><span class="pre">pushdown</span></code> extra, supported <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> terms can execute at the source independently.
+An <code class="docutils literal notranslate"><span class="pre">|</span></code> expression must translate completely or remain local. Local terms retain their
+input columns and run before the row limit and final projection.</p>
+<p>Database scans translate supported terms through <code class="docutils literal notranslate"><span class="pre">polars-io-tools</span></code> using the selected
+SQL dialect. Both relation and SQL scans retain unsupported terms as local filters.
+Backend collation and SQL comparison behavior still apply to translated expressions.
+Kafka read bounds are advisory, so its complete predicate runs locally after reading.</p>
+<p>Generic data-source scans translate comparisons (<code class="docutils literal notranslate"><span class="pre">==</span></code>, <code class="docutils literal notranslate"><span class="pre">!=</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;=</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>),
+<code class="docutils literal notranslate"><span class="pre">is_in</span></code> (up to 4,096 literals), <code class="docutils literal notranslate"><span class="pre">is_between</span></code>, <code class="docutils literal notranslate"><span class="pre">is_null</span></code>, <code class="docutils literal notranslate"><span class="pre">is_not_null</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> and <code class="docutils literal notranslate"><span class="pre">|</span></code> into
+structured filters. Comparisons require a plain column and a literal with the same scalar
+type and a value within the column’s range. Supported scalar columns are signed/unsigned
+8–64-bit integers, strings and booleans. Null tests support any column type.
+Casts, column-to-column comparisons, functions, float/temporal comparisons and membership
+lists containing null remain local. In particular, Polars and fsspec-data have different
+NaN comparison rules, so float comparisons are not translated.</p>
+<p>This translation requires an fsspec-data installation with <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code>; it is detected
+at runtime. No new fsspec-data API is required for database or Kafka scans. Scan errors
+propagate without retrying through a different scan path.</p>
 </section>
 <section id="dialects-and-dependencies">
 <h2>Dialects and dependencies<a class="headerlink" href="#dialects-and-dependencies" title="Link to this heading">¶</a></h2>
@@ -464,6 +501,9 @@ fallback. SQL rewriting requires the extra.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#scan-kafka">scan_kafka</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#partial-filter-pushdown">Partial filter pushdown</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#dialects-and-dependencies">Dialects and dependencies</a>

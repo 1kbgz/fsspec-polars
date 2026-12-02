@@ -1,0 +1,38 @@
+test_filters
+============
+
+.. py:module:: test_filters
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   test_filters.SCHEMA
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   test_filters.test_supported_filter_matches_polars
+   test_filters.test_unsupported_filter_remains_local
+   test_filters.test_only_supported_conjuncts_are_pushed
+   test_filters.test_missing_optional_translator_keeps_predicate_local
+
+
+Module Contents
+---------------
+
+.. py:data:: SCHEMA
+
+.. py:function:: test_supported_filter_matches_polars(predicate)
+
+.. py:function:: test_unsupported_filter_remains_local(predicate)
+
+.. py:function:: test_only_supported_conjuncts_are_pushed()
+
+.. py:function:: test_missing_optional_translator_keeps_predicate_local(monkeypatch)
+

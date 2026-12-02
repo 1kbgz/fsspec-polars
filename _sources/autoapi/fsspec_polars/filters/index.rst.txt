@@ -1,0 +1,39 @@
+fsspec_polars.filters
+=====================
+
+.. py:module:: fsspec_polars.filters
+
+.. autoapi-nested-parse::
+
+   Conservative predicate translation and residual planning for scan providers.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_polars.filters._conjuncts
+   fsspec_polars.filters._combine
+   fsspec_polars.filters._partition
+   fsspec_polars.filters._read_columns
+   fsspec_polars.filters._data_filter
+   fsspec_polars.filters._data_plan
+
+
+Module Contents
+---------------
+
+.. py:function:: _conjuncts(predicate: polars.Expr) -> collections.abc.Iterator[polars.Expr]
+
+.. py:function:: _combine(expressions: list[polars.Expr]) -> polars.Expr | None
+
+.. py:function:: _partition(predicate: polars.Expr | None, accepts: collections.abc.Callable[[polars.Expr], bool]) -> tuple[polars.Expr | None, polars.Expr | None]
+
+.. py:function:: _read_columns(columns: list[str] | None, residual: polars.Expr | None) -> list[str] | None
+
+.. py:function:: _data_filter(predicate: polars.Expr, schema: collections.abc.Mapping[str, polars.DataType | type[polars.DataType]]) -> dict[str, Any] | None
+
+.. py:function:: _data_plan(predicate: polars.Expr | None, schema: collections.abc.Mapping[str, polars.DataType | type[polars.DataType]]) -> tuple[dict[str, Any] | None, polars.Expr | None]
+
