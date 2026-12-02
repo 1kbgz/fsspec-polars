@@ -83,3 +83,36 @@ users = scan_db_relation(
 
 Unsupported predicates run locally. See [Query pushdown and materialization](explanation.md)
 for the resulting read costs and the [reference](reference.md) for path-query handling.
+
+## Register a backend's scan
+
+For a custom database protocol that accepts fsspec-db relation paths and returns Arrow
+IPC streams, register the existing relation scanner with its SQLGlot dialect:
+
+```python
+from functools import partial
+
+from fsspec_polars import register_scan_provider, scan_db_relation, scan_path
+
+warehouse_scan = partial(scan_db_relation, "db+warehouse", dialect="postgres")
+register_scan_provider("db+warehouse", warehouse_scan)
+orders = scan_path("db+warehouse://main/orders", storage_options={"host": "warehouse"})
+```
+
+The backend must also register its filesystem with fsspec. For a different scan
+implementation, provide a callable accepting `path` and keyword-only `filesystem`,
+returning a LazyFrame. Return `None` for paths that should use the generic source scan.
+Use Polars' `register_io_source` inside that callable to receive optimizer hints.
+See the [provider contract](reference.md#scan-providers) for filter and limit handling.
+
+To distribute the provider, export that callable from your package and declare an
+entry point in its `pyproject.toml`:
+
+```toml
+[project.entry-points."fsspec_polars.scan_providers"]
+"db+warehouse" = "my_warehouse.polars:warehouse_scan"
+```
+
+To limit a registration to one application component, create a `ScanProviderRegistry`,
+register the provider there, and pass it as `scan_path(..., registry=registry)`. Set
+`discover_entry_points=False` on that registry to use only explicit registrations.
