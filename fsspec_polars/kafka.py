@@ -9,6 +9,7 @@ import polars as pl
 from polars.io.plugins import register_io_source
 
 from .db import _apply_local_frame_ops, _filesystem, _normalize_predicate, _read_arrow_frame, _yield_frame
+from .filters import _conjuncts as _polars_conjuncts
 
 
 @dataclass
@@ -87,11 +88,11 @@ def _bounds(predicate: pl.Expr) -> _Bounds:
         from sqlglot import exp
     except ImportError:
         return bounds
-    tree = convert_predicate_to_sql(predicate, None)
-    if tree is None:
-        return bounds
-    for condition in _conjuncts(tree, exp):
-        _narrow(bounds, condition, exp)
+    for expression in _polars_conjuncts(predicate):
+        tree = convert_predicate_to_sql(expression, None)
+        if tree is not None:
+            for condition in _conjuncts(tree, exp):
+                _narrow(bounds, condition, exp)
     return bounds
 
 

@@ -4,7 +4,7 @@ import os
 import queue
 import threading
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 import fsspec
 import polars as pl
@@ -13,6 +13,7 @@ from fsspec_data import DEFAULT_REGISTRY, DataSource, DataViewFileSystem, FileDa
 from polars.io.plugins import register_io_source
 
 from .db import _apply_local_frame_ops, _normalize_predicate
+from .filters import _data_plan, _read_columns
 from .providers import DEFAULT_SCAN_PROVIDERS, ScanProviderRegistry
 
 
@@ -29,8 +30,8 @@ def scan_path(
     resolve to the node they come from, so a scan of a mounted ``orders.parquet`` reads the
     database relation instead of the file. Database relations take projection, predicate,
     and row-limit pushdown through ``scan_db_relation``. Other sources read only the columns
-    the scan needs and apply the row limit when there is no predicate; the predicate runs
-    locally. ``registry`` selects protocol-specific scan providers; the default includes
+    the scan needs. Supported predicates use structured scans when available, with unsupported
+    terms applied locally before the row limit. ``registry`` selects protocol-specific scan providers; the default includes
     database and Kafka scans and discovers ``fsspec_polars.scan_providers`` entry points.
     """
     fs, source_path = _resolve(path, storage_options)
@@ -140,16 +141,29 @@ def _source_frames(
 ) -> Iterator[pl.DataFrame]:
     """Frames of ``path`` with projection, predicate, and row limit applied batch by batch.
     The source reads only the projected columns and those the predicate uses, and applies the
-    row limit itself only when there is no predicate."""
-    columns = None
-    if with_columns is not None:
-        columns = list(with_columns)
-        if predicate is not None:
-            columns += [name for name in predicate.meta.root_names() if name not in columns]
+    row limit itself only when no local predicate remains."""
+    import fsspec_data
+
+    request_type = getattr(fsspec_data, "ScanRequest", None)
+    scan_request = getattr(source, "scan_request", None)
+    filter = None
+    residual = predicate
+    if predicate is not None and request_type is not None and callable(scan_request):
+        schema = cast(pl.DataFrame, pl.from_arrow(source.schema(path).empty_table())).schema
+        filter, residual = _data_plan(predicate, schema)
+    columns = _read_columns(with_columns, residual)
     remaining = n_rows
-    stream = source.scan_selected(path, columns=columns, batch_size=batch_size or 1024, row_limit=n_rows if predicate is None else None)
+    if filter is not None and request_type is not None and callable(scan_request):
+        stream = scan_request(
+            path,
+            request_type(columns=columns, filter=filter),
+            batch_size=batch_size or 1024,
+            row_limit=n_rows if residual is None else None,
+        )
+    else:
+        stream = source.scan_selected(path, columns=columns, batch_size=batch_size or 1024, row_limit=n_rows if residual is None else None)
     for batch in stream:
-        frame = _apply_local_frame_ops(pl.from_arrow(pa.Table.from_batches([batch])), with_columns, predicate, remaining)
+        frame = _apply_local_frame_ops(pl.from_arrow(pa.Table.from_batches([batch])), with_columns, residual, remaining)
         if remaining is not None:
             remaining -= frame.height
         yield frame

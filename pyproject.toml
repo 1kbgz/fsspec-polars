@@ -40,6 +40,7 @@ dependencies = [
 
 [project.optional-dependencies]
 pushdown = [
+    "sqlglot",
     "polars-io-tools>=0.2.8; python_version >= '3.11'",
     "tzdata; sys_platform == 'win32'",
 ]
