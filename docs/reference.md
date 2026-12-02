@@ -42,10 +42,12 @@ fsspec. A path rendered by a `dataview` resolves to its node. The resolved files
 protocol selects a registered provider. An ordinary `FileDataSource` wrapper uses its
 underlying filesystem for provider lookup; subclasses retain their own scan behavior.
 The provider receives the existing filesystem, including its connection options.
-Without a provider, table nodes scan through the source's
-`DataSource.scan_selected`. The source reads only the projected columns and the columns the
-predicate uses, and applies the row limit when there is no predicate; the predicate and
-the final projection run locally. A view with
+Without a provider, table nodes use `DataSource.scan_request` when installed fsspec-data
+exposes `ScanRequest` and the predicate has supported terms. Supported filters execute in
+the source, including Parquet row-group pruning. Older fsspec-data installations and
+unsupported predicates use `scan_selected` with local filtering. The source reads projected
+columns and columns needed by local filters. Row limits reach the source only when no
+local filter remains. A view with
 schema options (`converts`) is read through its rendered file instead, since its rows differ
 from the source's. A rendered path that is not a table raises `ValueError`.
 
@@ -147,9 +149,34 @@ With the `pushdown` extra, predicates narrow those reads. `partition ==` and
 a lower bound on `timestamp` starts each read at the offset `offsets_for_time` returns. Converting
 time-zone-aware timestamps needs time zone data, which the extra installs on Windows as
 `tzdata`. Other
-predicates, including `|`, read whole partitions. The full predicate is always applied
+predicates, including `|`, do not narrow reads. Supported `&` terms still narrow reads
+when another term is unsupported. The full predicate is always applied
 to the rows read. A row limit stops reading further partitions, but each partition is
 read whole, because compaction leaves gaps between offsets.
+
+## Partial filter pushdown
+
+With the `pushdown` extra, supported `&` terms can execute at the source independently.
+An `|` expression must translate completely or remain local. Local terms retain their
+input columns and run before the row limit and final projection.
+
+Database scans translate supported terms through `polars-io-tools` using the selected
+SQL dialect. Both relation and SQL scans retain unsupported terms as local filters.
+Backend collation and SQL comparison behavior still apply to translated expressions.
+Kafka read bounds are advisory, so its complete predicate runs locally after reading.
+
+Generic data-source scans translate comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=`),
+`is_in` (up to 4,096 literals), `is_between`, `is_null`, `is_not_null`, `&` and `|` into
+structured filters. Comparisons require a plain column and a literal with the same scalar
+type and a value within the column's range. Supported scalar columns are signed/unsigned
+8–64-bit integers, strings and booleans. Null tests support any column type.
+Casts, column-to-column comparisons, functions, float/temporal comparisons and membership
+lists containing null remain local. In particular, Polars and fsspec-data have different
+NaN comparison rules, so float comparisons are not translated.
+
+This translation requires an fsspec-data installation with `ScanRequest`; it is detected
+at runtime. No new fsspec-data API is required for database or Kafka scans. Scan errors
+propagate without retrying through a different scan path.
 
 ## Dialects and dependencies
 

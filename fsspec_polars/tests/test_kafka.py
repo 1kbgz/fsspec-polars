@@ -216,3 +216,11 @@ def test_predicates_narrow_only_what_they_bound(monkeypatch):
     assert kafka._bounds(pl.col("offset") > 1) == kafka._Bounds()
     monkeypatch.setitem(sys.modules, "polars_io_tools.io_sources.sql_utils", None)
     assert kafka._bounds(pl.col("offset") > 1) == kafka._Bounds()
+
+
+def test_kafka_bounds_survive_an_unsupported_conjunct():
+    fs = FakeKafkaFileSystem()
+    predicate = (pl.col("partition") == 0) & (pl.col("offset") >= 2) & (pl.col("value").bin.size() > 0)
+    result = scan_kafka("orders", filesystem=fs).filter(predicate).select("value").head(2).collect()
+    assert result.equals(fs.frame.filter(predicate).select("value").head(2))
+    assert data_paths(fs) == ["orders/0.arrow?start=2&limit=4"]

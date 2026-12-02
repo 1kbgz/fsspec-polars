@@ -1,4 +1,5 @@
 import sqlite3
+from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 import fsspec
@@ -185,3 +186,39 @@ def test_sql_pushdown_helpers_use_polars_io_tools_when_installed():
     assert "select name" in normalized
     assert "where" in normalized
     assert "limit 2" in normalized
+
+
+@pytest.mark.parametrize("sql_scan", [False, True])
+def test_database_pushes_supported_conjunct_before_local_filter_and_limit(tmp_path, monkeypatch, sql_scan):
+    path = tmp_path / "partial.db"
+    with sqlite3.connect(path) as conn:
+        conn.executescript("CREATE TABLE users (name TEXT, score INTEGER); INSERT INTO users VALUES ('ada',1),('wrong',2),('grace',3),('grace',4);")
+    inner = fsspec.filesystem("db+sqlite", database=str(path), skip_instance_cache=True)
+    calls = []
+
+    class Recording:
+        def cat_file(self, path):
+            calls.append(path)
+            return inner.cat_file(path)
+
+        def query(self, sql):
+            calls.append(sql)
+            return inner.query(sql)
+
+    monkeypatch.setattr(db_mod, "register_io_source", lambda source, schema: source)
+    scan: Any = (
+        scan_db_sql("db+sqlite", "SELECT name, score FROM users", filesystem=Recording())
+        if sql_scan
+        else scan_db_relation("db+sqlite", "/main/users", filesystem=Recording())
+    )
+    predicate = (pl.col("score") > 1) & (pl.col("name").str.reverse() == "ecarg")
+    result = pl.concat(scan(["score"], predicate, 1, 1))
+    assert result.to_dicts() == [{"score": 3}]
+    if sql_scan:
+        assert "WHERE" in calls[-1] and "score" in calls[-1]
+        assert "LIMIT" not in calls[-1]
+    else:
+        query = dict(parse_qsl(urlsplit(calls[-1]).query))
+        assert "score" in query["where"]
+        assert "limit" not in query
+        assert set(query["columns"].split(",")) == {"score", "name"}

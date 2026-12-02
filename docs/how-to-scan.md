@@ -84,6 +84,25 @@ users = scan_db_relation(
 Unsupported predicates run locally. See [Query pushdown and materialization](explanation.md)
 for the resulting read costs and the [reference](reference.md) for path-query handling.
 
+## Filter Parquet before reading unrelated row groups
+
+With the pushdown extra and an fsspec-data installation exposing `ScanRequest`, use
+`scan_path` with ordinary Polars expressions:
+
+```python
+orders = scan_path("s3://warehouse/orders.parquet")
+result = (
+    orders.filter((pl.col("id") >= 1000) & pl.col("name").str.contains("^A"))
+    .select("name")
+    .head(10)
+    .collect()
+)
+```
+
+The integer comparison can skip Parquet row groups. The string expression runs locally,
+and the limit counts rows that pass both filters. Older fsspec-data versions run the full
+filter locally. See the [supported translations](reference.md#partial-filter-pushdown).
+
 ## Register a backend's scan
 
 For a custom database protocol that accepts fsspec-db relation paths and returns Arrow

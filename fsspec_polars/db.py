@@ -10,6 +10,8 @@ import pyarrow as pa
 from polars.io.plugins import register_io_source
 from pyarrow import ipc
 
+from .filters import _partition, _read_columns
+
 _PATH_QUERY_KEYS = {"columns", "limit", "where"}
 _RELATION_EXTENSIONS = (".arrow", ".parquet", ".csv", ".jsonl")
 
@@ -35,17 +37,19 @@ def scan_db_relation(
         batch_size: int | None,
     ) -> Iterator[pl.DataFrame]:
         predicate_expr = _normalize_predicate(predicate)
-        predicate_sql = _predicate_to_sql(predicate_expr, dialect) if predicate_expr is not None else None
-        predicate_pushed = predicate_expr is None or predicate_sql is not None
+        accepted, residual = _partition(predicate_expr, lambda expr: _predicate_to_sql(expr, dialect) is not None)
+        predicate_sql = _predicate_to_sql(accepted, dialect) if accepted is not None else None
+        if accepted is not None and predicate_sql is None:
+            residual = predicate_expr
 
         read_path = _relation_arrow_path(
             path,
-            columns=with_columns if predicate_pushed else None,
+            columns=_read_columns(with_columns, residual),
             where=predicate_sql,
-            limit=n_rows if predicate_pushed else None,
+            limit=n_rows if residual is None else None,
         )
         frame = _read_arrow_frame(fs.cat_file(read_path))
-        frame = _apply_local_frame_ops(frame, with_columns, predicate_expr if not predicate_pushed else None, n_rows)
+        frame = _apply_local_frame_ops(frame, with_columns, residual, n_rows)
         yield from _yield_frame(frame, batch_size)
 
     return register_io_source(source_generator, schema=source_schema)
@@ -72,13 +76,19 @@ def scan_db_sql(
         batch_size: int | None,
     ) -> Iterator[pl.DataFrame]:
         predicate_expr = _normalize_predicate(predicate)
-        can_push_predicate = predicate_expr is None or _predicate_to_sql(predicate_expr, dialect) is not None
-
-        final_sql = _sql_with_pushdowns(sql, dialect, with_columns, predicate_expr, n_rows, batch_size) if can_push_predicate else None
+        accepted, residual = _partition(predicate_expr, lambda expr: _predicate_to_sql(expr, dialect) is not None)
+        final_sql = _sql_with_pushdowns(
+            sql,
+            dialect,
+            _read_columns(with_columns, residual),
+            accepted,
+            n_rows if residual is None else None,
+            batch_size,
+        )
         pushed = final_sql is not None
         table = fs.query(final_sql or _strip_sql(sql))
         frame = pl.from_arrow(table)
-        frame = _apply_local_frame_ops(frame, with_columns, predicate_expr if not pushed else None, n_rows)
+        frame = _apply_local_frame_ops(frame, with_columns, residual if pushed else predicate_expr, n_rows)
         yield from _yield_frame(frame, batch_size)
 
     return register_io_source(source_generator, schema=source_schema)

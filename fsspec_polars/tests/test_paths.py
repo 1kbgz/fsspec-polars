@@ -114,7 +114,10 @@ def test_source_frames_apply_projection_predicate_and_limit_per_batch(memory):
     assert pl.concat(paths_mod._source_frames(source, "/data/orders.csv", None, None, 2, 1)).height == 2
 
 
-def test_sources_read_only_the_projected_and_filtered_columns(memory):
+def test_sources_read_only_the_projected_and_filtered_columns(memory, monkeypatch):
+    import fsspec_data
+
+    monkeypatch.setattr(fsspec_data, "ScanRequest", None, raising=False)
     calls = []
 
     class Recording(FileDataSource):
@@ -213,3 +216,66 @@ def test_rendered_file_uses_registered_codec(monkeypatch):
     frame = paths_mod._scan_file(View(), "orders.external-format").collect()
     assert frame.to_dict(as_series=False) == {"amount": [10, 20]}
     assert calls == [b"external bytes"]
+
+
+def test_structured_scan_keeps_residual_columns_and_limits_after_filtering(tmp_path):
+    import fsspec_data
+
+    if not hasattr(fsspec_data, "ScanRequest"):
+        pytest.skip("needs structured scan support")
+    path = tmp_path / "rows.parquet"
+    frame = pl.DataFrame({"n": [0, 1, 2, 3, 4], "s": ["a", "b", "c", "a", "a"], "unused": [1] * 5})
+    frame.write_parquet(path, row_group_size=1)
+    calls = []
+
+    class Recording(FileDataSource):
+        def scan_request(self, path, request, **options):
+            calls.append((request, options))
+            return super().scan_request(path, request, **options)
+
+    source = Recording(fsspec.filesystem("file"))
+    predicate = (pl.col("n") > 0) & pl.col("s").str.contains("a")
+    result = pl.concat(paths_mod._source_frames(source, str(path), ["n"], predicate, 1, 1))
+    assert result.equals(frame.filter(predicate).select("n").head(1))
+    request, options = calls[0]
+    assert request.columns == ("n", "s")
+    assert request.filter == {"op": "compare", "column": "n", "comparison": "gt", "value": 0}
+    assert options["row_limit"] is None
+    calls.clear()
+    result = pl.concat(paths_mod._source_frames(source, str(path), ["s"], pl.col("n") > 1, 1, 1))
+    assert result.to_dicts() == [{"s": "c"}]
+    assert calls[0][0].columns == ("s",)
+    assert calls[0][1]["row_limit"] == 1
+
+
+def test_structured_parquet_scan_avoids_pruned_row_group_reads(tmp_path, monkeypatch):
+    import fsspec_data
+    import pyarrow.parquet as pq
+
+    if not hasattr(fsspec_data, "ScanRequest"):
+        pytest.skip("needs structured scan support")
+    path = tmp_path / "groups.parquet"
+    frame = pl.DataFrame({"n": list(range(100)), "label": [f"row-{n}" for n in range(100)]})
+    pq.write_table(frame.to_arrow(), path, row_group_size=10)
+    metadata = pq.read_metadata(path)
+    reads = []
+
+    fs = fsspec.filesystem("file")
+    cat_ranges = fs.cat_ranges
+
+    def recorded(paths, starts, ends, **kwargs):
+        reads.extend(zip(starts, ends))
+        return cat_ranges(paths, starts, ends, **kwargs)
+
+    monkeypatch.setattr(fs, "cat_ranges", recorded)
+    source = FileDataSource(fs)
+    frames = list(paths_mod._source_frames(source, str(path), ["label"], pl.col("n") >= 90, None, 1024))
+    assert pl.concat(frames).equals(frame.filter(pl.col("n") >= 90).select("label"))
+    # Ignore suffix metadata reads and assert no data range overlaps earlier groups.
+    for group in range(9):
+        for column in range(2):
+            chunk = metadata.row_group(group).column(column)
+            start = chunk.dictionary_page_offset or chunk.data_page_offset
+            end = start + chunk.total_compressed_size
+            assert not any(a is not None and a >= 0 and a < end and (b is None or b > start) for a, b in reads)
+    assert reads
