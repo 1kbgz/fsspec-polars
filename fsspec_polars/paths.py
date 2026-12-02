@@ -12,10 +12,16 @@ import pyarrow as pa
 from fsspec_data import DEFAULT_REGISTRY, DataSource, DataViewFileSystem, FileDataSource
 from polars.io.plugins import register_io_source
 
-from .db import _apply_local_frame_ops, _dialect_from_protocol, _normalize_predicate, scan_db_relation
+from .db import _apply_local_frame_ops, _normalize_predicate
+from .providers import DEFAULT_SCAN_PROVIDERS, ScanProviderRegistry
 
 
-def scan_path(path: str | os.PathLike[str], *, storage_options: Mapping[str, Any] | None = None) -> pl.LazyFrame:
+def scan_path(
+    path: str | os.PathLike[str],
+    *,
+    storage_options: Mapping[str, Any] | None = None,
+    registry: ScanProviderRegistry | None = None,
+) -> pl.LazyFrame:
     """Scan the table behind ``path`` as a Polars LazyFrame.
 
     ``path`` is a local path, which may be on an fsspec-fuse mount, or an fsspec URL such as
@@ -24,7 +30,8 @@ def scan_path(path: str | os.PathLike[str], *, storage_options: Mapping[str, Any
     database relation instead of the file. Database relations take projection, predicate,
     and row-limit pushdown through ``scan_db_relation``. Other sources read only the columns
     the scan needs and apply the row limit when there is no predicate; the predicate runs
-    locally.
+    locally. ``registry`` selects protocol-specific scan providers; the default includes
+    database and Kafka scans and discovers ``fsspec_polars.scan_providers`` entry points.
     """
     fs, source_path = _resolve(path, storage_options)
     if isinstance(fs, DataViewFileSystem):
@@ -33,11 +40,22 @@ def scan_path(path: str | os.PathLike[str], *, storage_options: Mapping[str, Any
             raise ValueError(f"{os.fspath(path)} renders {entry.facet}, not a table")
         if not getattr(fs, "converts", False):
             fs, source_path = fs.source, entry.node.path
-    protocol = _database_protocol(fs)
-    if protocol is not None:
-        return scan_db_relation(protocol, source_path, filesystem=fs, dialect=_dialect_from_protocol(protocol))
     if isinstance(fs, DataViewFileSystem):
         return _scan_file(fs, source_path)
+    registry = DEFAULT_SCAN_PROVIDERS if registry is None else registry
+    provider_fs = fs.fs if type(fs) is FileDataSource else fs
+    protocols = getattr(provider_fs, "protocol", ())
+    if isinstance(protocols, str):
+        protocols = (protocols,)
+    for protocol in protocols:
+        provider = registry.get(protocol)
+        if provider is not None:
+            scan = provider(source_path, filesystem=provider_fs)
+            if scan is not None:
+                if not isinstance(scan, pl.LazyFrame):
+                    raise TypeError(f"scan provider for {protocol} must return a LazyFrame or None")
+                return scan
+            break
     source = fs if isinstance(fs, DataSource) else FileDataSource(fs)
     return _scan_source(source, source_path)
 
@@ -56,12 +74,6 @@ def _resolve(path: str | os.PathLike[str], storage_options: Mapping[str, Any] | 
                 pass
         path = local
     return fsspec.core.url_to_fs(path, **dict(storage_options or {}))
-
-
-def _database_protocol(fs: Any) -> str | None:
-    protocol = getattr(fs, "protocol", ())
-    protocols = protocol if isinstance(protocol, (tuple, list)) else (protocol,)
-    return next((protocol for protocol in protocols if protocol.startswith("db+")), None)
 
 
 def _scan_source(source: DataSource, path: str) -> pl.LazyFrame:

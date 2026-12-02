@@ -1,6 +1,6 @@
 # Scan reference
 
-These functions are exported from `fsspec_polars` and return `polars.LazyFrame`.
+The scan functions are exported from `fsspec_polars` and return `polars.LazyFrame`.
 
 ## `scan_db_relation`
 
@@ -27,23 +27,79 @@ constraints.
 ## `scan_path`
 
 ```python
-scan_path(path, *, storage_options=None)
+scan_path(path, *, storage_options=None, registry=None)
 ```
 
-| Parameter                          | Meaning                                                         |
-| ---------------------------------- | --------------------------------------------------------------- |
-| `path: str \| os.PathLike`         | Local path, possibly on an fsspec-fuse mount, or an fsspec URL. |
-| `storage_options: Mapping \| None` | Options for opening a URL, such as `dataview` schema options.   |
+| Parameter                                | Meaning                                                         |
+| ---------------------------------------- | --------------------------------------------------------------- |
+| `path: str \| os.PathLike`               | Local path, possibly on an fsspec-fuse mount, or an fsspec URL. |
+| `storage_options: Mapping \| None`       | Options for opening a URL, such as `dataview` schema options.   |
+| `registry: ScanProviderRegistry \| None` | Scan providers; defaults to `DEFAULT_SCAN_PROVIDERS`.           |
 
 A local path on a mount made in this process, or carrying `user.fsspec.url`, resolves
 through `fsspec_fuse.resolve` when fsspec-fuse is installed; other local paths open with
-fsspec. A path rendered by a `dataview` resolves to its node: a database relation scans
-through `scan_db_relation` with pushdown, and other table nodes scan through the source's
+fsspec. A path rendered by a `dataview` resolves to its node. The resolved filesystem's
+protocol selects a registered provider. An ordinary `FileDataSource` wrapper uses its
+underlying filesystem for provider lookup; subclasses retain their own scan behavior.
+The provider receives the existing filesystem, including its connection options.
+Without a provider, table nodes scan through the source's
 `DataSource.scan_selected`. The source reads only the projected columns and the columns the
 predicate uses, and applies the row limit when there is no predicate; the predicate and
 the final projection run locally. A view with
 schema options (`converts`) is read through its rendered file instead, since its rows differ
 from the source's. A rendered path that is not a table raises `ValueError`.
+
+## Scan providers
+
+```python
+ScanProviderRegistry(*, discover_entry_points=True)
+registry.register(protocol, provider, *, replace=False)
+registry.get(protocol)
+register_scan_provider(protocol, provider, *, replace=False)
+```
+
+`ScanProviderRegistry` starts without built-in providers. `register_scan_provider`
+registers in `DEFAULT_SCAN_PROVIDERS`. Protocols are exact lowercase names, including
+compound names such as `db+sqlite`. Invalid names raise `ValueError`.
+
+A provider is a callable with signature `provider(path, *, filesystem)`. It returns a
+`polars.LazyFrame`, or `None` to use the generic scan for that path. Providers that use
+Polars' `register_io_source` receive projection, predicate, row-limit and batch-size
+hints through its callback. They must apply any filter they cannot push down before
+applying the row limit, and read all columns needed by that filter. Returned rows must
+satisfy the callback's complete query. Registration does not validate pushdown semantics.
+
+`get` returns a provider or `None` for an unknown protocol. For a filesystem with
+multiple protocol aliases, `scan_path` selects the first registered alias in the
+filesystem's declared order. A selected provider returning `None` uses the generic scan;
+it does not try another alias. Provider lookup, import and scan errors propagate.
+An invalid return type raises `TypeError`.
+
+Existing registrations require `replace=True` to overwrite. Replacement changes
+subsequent lookups; LazyFrames already constructed continue using their original scans.
+Registrations take precedence over entry points. Passing a separate registry to
+`scan_path` replaces the default registry for that call.
+
+Entry points in `fsspec_polars.scan_providers` use the protocol as their name and export
+the provider callable, not a factory. Discovery snapshots the installed entries on the
+first unresolved lookup; only the requested provider is imported and then cached.
+Duplicate entries for a requested protocol raise `ValueError`; invalid entry-point
+names are ignored. Recursive lookup while importing the same provider raises
+`RuntimeError`. Import failures can be retried. `discover_entry_points=False` disables
+discovery for that registry.
+
+`DEFAULT_SCAN_PROVIDERS` registers `scan_db_relation` for `db+sqlite`, `db+postgres`,
+`db+postgresql`, `db+mysql`, `db+duckdb`, `db+python`, `db+sqlalchemy` and `db+odbc`.
+Other `db+` protocols need registration for SQL pushdown; otherwise they use the
+generic source scan. The database scanner's `dialect=` remains a SQLGlot dialect name,
+independent of the database's SQL dialect registry.
+
+The `kafka` and `kafka+offset` providers use `scan_kafka` for topic and partition nodes
+identified by `filesystem.info`. Rendered Kafka files and paths with query parameters use
+the generic source scan. `kafka+time`, `kafka+records` and `kafka+history` retain the
+generic scan too. Views with schema conversion bypass providers and read their rendered
+files. Direct calls to `scan_db_relation`, `scan_db_sql` and `scan_kafka` do not consult
+the provider registry.
 
 ## `scan_db_sql`
 
