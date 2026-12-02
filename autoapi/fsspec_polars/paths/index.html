@@ -27,6 +27,7 @@
     <script src="../../../_static/js/custom.js?v=956e5d78"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="fsspec_polars.providers" href="../providers/index.html" />
     <link rel="prev" title="fsspec_polars.kafka" href="../kafka/index.html" />
     <script>
       (function () {
@@ -146,8 +147,18 @@
       <span class="fd-link-text">fsspec_polars.paths</span>
     </a>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../providers/index.html">
+      <span class="fd-link-text">fsspec_polars.providers</span>
+    </a>
+  </li>
 </ul>
     </details>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../test_providers/index.html">
+      <span class="fd-link-text">test_providers</span>
+    </a>
   </li>
 </ul>
     </details>
@@ -184,9 +195,6 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_polars.paths._resolve">_resolve()</a>
-  </li>
-  <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_polars.paths._database_protocol">_database_protocol()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_polars.paths._scan_source">_scan_source()</a>
@@ -226,25 +234,22 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_polars.paths.scan_path" title="fsspec_polars.paths.scan_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_path</span></code></a>(path, *[, storage_options]) → polars.LazyFrame</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_polars.paths.scan_path" title="fsspec_polars.paths.scan_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_path</span></code></a>(path, *[, storage_options, registry]) → polars.LazyFrame</p></td>
 <td><p>Scan the table behind <code class="docutils literal notranslate"><span class="pre">path</span></code> as a Polars LazyFrame.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_polars.paths._resolve" title="fsspec_polars.paths._resolve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_resolve</span></code></a>(path, storage_options) → tuple[Any, str]</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_polars.paths._database_protocol" title="fsspec_polars.paths._database_protocol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_database_protocol</span></code></a>(fs) → str | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_polars.paths._scan_source" title="fsspec_polars.paths._scan_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_scan_source</span></code></a>(source, path) → polars.LazyFrame</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_polars.paths._scan_source" title="fsspec_polars.paths._scan_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_scan_source</span></code></a>(source, path) → polars.LazyFrame</p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_polars.paths._on_one_thread" title="fsspec_polars.paths._on_one_thread"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_on_one_thread</span></code></a>(frames) → collections.abc.Iterator[polars.DataFrame]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_polars.paths._on_one_thread" title="fsspec_polars.paths._on_one_thread"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_on_one_thread</span></code></a>(frames) → collections.abc.Iterator[polars.DataFrame]</p></td>
 <td><p>Runs <code class="docutils literal notranslate"><span class="pre">frames</span></code> on one thread of its own and yields what it produces.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_polars.paths._source_frames" title="fsspec_polars.paths._source_frames"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_source_frames</span></code></a>(source, path, with_columns, predicate, ...) → collections.abc.Iterator[polars.DataFrame]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_polars.paths._source_frames" title="fsspec_polars.paths._source_frames"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_source_frames</span></code></a>(source, path, with_columns, predicate, ...) → collections.abc.Iterator[polars.DataFrame]</p></td>
 <td><p>Frames of <code class="docutils literal notranslate"><span class="pre">path</span></code> with projection, predicate, and row limit applied batch by batch.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_polars.paths._scan_file" title="fsspec_polars.paths._scan_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_scan_file</span></code></a>(fs, path) → polars.LazyFrame</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_polars.paths._scan_file" title="fsspec_polars.paths._scan_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_scan_file</span></code></a>(fs, path) → polars.LazyFrame</p></td>
 <td><p>Reads a rendered file in full. Used when the view applies schema options, so its rows</p></td>
 </tr>
 </tbody>
@@ -254,7 +259,7 @@
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">¶</a></h2>
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_polars.paths.scan_path">
-<span class="sig-prename descclassname"><span class="pre">fsspec_polars.paths.</span></span><span class="sig-name descname"><span class="pre">scan_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">os.PathLike</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">storage_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">polars.LazyFrame</span></span></span><a class="reference internal" href="../../../_modules/fsspec_polars/paths.html#scan_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_polars.paths.scan_path" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">fsspec_polars.paths.</span></span><span class="sig-name descname"><span class="pre">scan_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">os.PathLike</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">storage_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">registry</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../providers/index.html#fsspec_polars.providers.ScanProviderRegistry" title="fsspec_polars.providers.ScanProviderRegistry"><span class="pre">fsspec_polars.providers.ScanProviderRegistry</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">polars.LazyFrame</span></span></span><a class="reference internal" href="../../../_modules/fsspec_polars/paths.html#scan_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_polars.paths.scan_path" title="Link to this definition">¶</a></dt>
 <dd><p>Scan the table behind <code class="docutils literal notranslate"><span class="pre">path</span></code> as a Polars LazyFrame.</p>
 <p><code class="docutils literal notranslate"><span class="pre">path</span></code> is a local path, which may be on an fsspec-fuse mount, or an fsspec URL such as
 <code class="docutils literal notranslate"><span class="pre">dataview://main/orders.parquet::db+sqlite:///shop.db</span></code>. Paths rendered by a data view
@@ -262,17 +267,13 @@ resolve to the node they come from, so a scan of a mounted <code class="docutils
 database relation instead of the file. Database relations take projection, predicate,
 and row-limit pushdown through <code class="docutils literal notranslate"><span class="pre">scan_db_relation</span></code>. Other sources read only the columns
 the scan needs and apply the row limit when there is no predicate; the predicate runs
-locally.</p>
+locally. <code class="docutils literal notranslate"><span class="pre">registry</span></code> selects protocol-specific scan providers; the default includes
+database and Kafka scans and discovers <code class="docutils literal notranslate"><span class="pre">fsspec_polars.scan_providers</span></code> entry points.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_polars.paths._resolve">
 <span class="sig-prename descclassname"><span class="pre">fsspec_polars.paths.</span></span><span class="sig-name descname"><span class="pre">_resolve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">os.PathLike</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">storage_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/fsspec_polars/paths.html#_resolve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_polars.paths._resolve" title="Link to this definition">¶</a></dt>
-<dd></dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="fsspec_polars.paths._database_protocol">
-<span class="sig-prename descclassname"><span class="pre">fsspec_polars.paths.</span></span><span class="sig-name descname"><span class="pre">_database_protocol</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_polars/paths.html#_database_protocol"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_polars.paths._database_protocol" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -317,6 +318,13 @@ differ from the source’s and cannot be pushed down.</p>
       <span class="fd-pagination-title">fsspec_polars.kafka</span>
     </span>
   </a>
+  <a class="fd-pagination-card fd-pagination-next" href="../providers/index.html" title="Next: fsspec_polars.providers">
+    <span class="fd-pagination-text">
+      <span class="fd-pagination-label">Next</span>
+      <span class="fd-pagination-title">fsspec_polars.providers</span>
+    </span>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m9 18 6-6-6-6"/></svg>
+  </a>
 </nav>
 <footer id="fd-footer">
   <p class="fd-footer-meta"><span>&#169; the fsspec-polars authors</span><span>Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3.</span>
@@ -344,9 +352,6 @@ differ from the source’s and cannot be pushed down.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_polars.paths._resolve">_resolve()</a>
-  </li>
-  <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_polars.paths._database_protocol">_database_protocol()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_polars.paths._scan_source">_scan_source()</a>

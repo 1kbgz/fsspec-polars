@@ -11,7 +11,6 @@ Functions
 
    fsspec_polars.paths.scan_path
    fsspec_polars.paths._resolve
-   fsspec_polars.paths._database_protocol
    fsspec_polars.paths._scan_source
    fsspec_polars.paths._on_one_thread
    fsspec_polars.paths._source_frames
@@ -21,7 +20,7 @@ Functions
 Module Contents
 ---------------
 
-.. py:function:: scan_path(path: str | os.PathLike[str], *, storage_options: collections.abc.Mapping[str, Any] | None = None) -> polars.LazyFrame
+.. py:function:: scan_path(path: str | os.PathLike[str], *, storage_options: collections.abc.Mapping[str, Any] | None = None, registry: fsspec_polars.providers.ScanProviderRegistry | None = None) -> polars.LazyFrame
 
    Scan the table behind ``path`` as a Polars LazyFrame.
 
@@ -31,12 +30,11 @@ Module Contents
    database relation instead of the file. Database relations take projection, predicate,
    and row-limit pushdown through ``scan_db_relation``. Other sources read only the columns
    the scan needs and apply the row limit when there is no predicate; the predicate runs
-   locally.
+   locally. ``registry`` selects protocol-specific scan providers; the default includes
+   database and Kafka scans and discovers ``fsspec_polars.scan_providers`` entry points.
 
 
 .. py:function:: _resolve(path: str | os.PathLike[str], storage_options: collections.abc.Mapping[str, Any] | None) -> tuple[Any, str]
-
-.. py:function:: _database_protocol(fs: Any) -> str | None
 
 .. py:function:: _scan_source(source: fsspec_data.DataSource, path: str) -> polars.LazyFrame
 

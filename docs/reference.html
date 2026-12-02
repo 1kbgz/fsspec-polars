@@ -147,8 +147,18 @@
       <span class="fd-link-text">fsspec_polars.paths</span>
     </a>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_polars/providers/index.html">
+      <span class="fd-link-text">fsspec_polars.providers</span>
+    </a>
+  </li>
 </ul>
     </details>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/test_providers/index.html">
+      <span class="fd-link-text">test_providers</span>
+    </a>
   </li>
 </ul>
     </details>
@@ -181,6 +191,9 @@
     <a href="#scan-path">scan_path</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#scan-providers">Scan providers</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#scan-db-sql">scan_db_sql</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -198,7 +211,7 @@
       <div class="fd-prose">
   <section class="tex2jax_ignore mathjax_ignore" id="scan-reference">
 <h1>Scan reference<a class="headerlink" href="#scan-reference" title="Link to this heading">¶</a></h1>
-<p>These functions are exported from <code class="docutils literal notranslate"><span class="pre">fsspec_polars</span></code> and return <code class="docutils literal notranslate"><span class="pre">polars.LazyFrame</span></code>.</p>
+<p>The scan functions are exported from <code class="docutils literal notranslate"><span class="pre">fsspec_polars</span></code> and return <code class="docutils literal notranslate"><span class="pre">polars.LazyFrame</span></code>.</p>
 <section id="scan-db-relation">
 <h2><code class="docutils literal notranslate"><span class="pre">scan_db_relation</span></code><a class="headerlink" href="#scan-db-relation" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">scan_db_relation</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">filesystem</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -240,7 +253,7 @@ constraints.</p>
 </section>
 <section id="scan-path">
 <h2><code class="docutils literal notranslate"><span class="pre">scan_path</span></code><a class="headerlink" href="#scan-path" title="Link to this heading">¶</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">scan_path</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">scan_path</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">registry</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </pre></div>
 </div>
 <table class="docutils align-default">
@@ -256,17 +269,68 @@ constraints.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">storage_options:</span> <span class="pre">Mapping</span> <span class="pre">|</span> <span class="pre">None</span></code></p></td>
 <td><p>Options for opening a URL, such as <code class="docutils literal notranslate"><span class="pre">dataview</span></code> schema options.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">registry:</span> <span class="pre">ScanProviderRegistry</span> <span class="pre">|</span> <span class="pre">None</span></code></p></td>
+<td><p>Scan providers; defaults to <code class="docutils literal notranslate"><span class="pre">DEFAULT_SCAN_PROVIDERS</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 <p>A local path on a mount made in this process, or carrying <code class="docutils literal notranslate"><span class="pre">user.fsspec.url</span></code>, resolves
 through <code class="docutils literal notranslate"><span class="pre">fsspec_fuse.resolve</span></code> when fsspec-fuse is installed; other local paths open with
-fsspec. A path rendered by a <code class="docutils literal notranslate"><span class="pre">dataview</span></code> resolves to its node: a database relation scans
-through <code class="docutils literal notranslate"><span class="pre">scan_db_relation</span></code> with pushdown, and other table nodes scan through the source’s
+fsspec. A path rendered by a <code class="docutils literal notranslate"><span class="pre">dataview</span></code> resolves to its node. The resolved filesystem’s
+protocol selects a registered provider. An ordinary <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> wrapper uses its
+underlying filesystem for provider lookup; subclasses retain their own scan behavior.
+The provider receives the existing filesystem, including its connection options.
+Without a provider, table nodes scan through the source’s
 <code class="docutils literal notranslate"><span class="pre">DataSource.scan_selected</span></code>. The source reads only the projected columns and the columns the
 predicate uses, and applies the row limit when there is no predicate; the predicate and
 the final projection run locally. A view with
 schema options (<code class="docutils literal notranslate"><span class="pre">converts</span></code>) is read through its rendered file instead, since its rows differ
 from the source’s. A rendered path that is not a table raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+</section>
+<section id="scan-providers">
+<h2>Scan providers<a class="headerlink" href="#scan-providers" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ScanProviderRegistry</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">discover_entry_points</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">registry</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="n">provider</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">registry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">protocol</span><span class="p">)</span>
+<span class="n">register_scan_provider</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="n">provider</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ScanProviderRegistry</span></code> starts without built-in providers. <code class="docutils literal notranslate"><span class="pre">register_scan_provider</span></code>
+registers in <code class="docutils literal notranslate"><span class="pre">DEFAULT_SCAN_PROVIDERS</span></code>. Protocols are exact lowercase names, including
+compound names such as <code class="docutils literal notranslate"><span class="pre">db+sqlite</span></code>. Invalid names raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+<p>A provider is a callable with signature <code class="docutils literal notranslate"><span class="pre">provider(path,</span> <span class="pre">*,</span> <span class="pre">filesystem)</span></code>. It returns a
+<code class="docutils literal notranslate"><span class="pre">polars.LazyFrame</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> to use the generic scan for that path. Providers that use
+Polars’ <code class="docutils literal notranslate"><span class="pre">register_io_source</span></code> receive projection, predicate, row-limit and batch-size
+hints through its callback. They must apply any filter they cannot push down before
+applying the row limit, and read all columns needed by that filter. Returned rows must
+satisfy the callback’s complete query. Registration does not validate pushdown semantics.</p>
+<p><code class="docutils literal notranslate"><span class="pre">get</span></code> returns a provider or <code class="docutils literal notranslate"><span class="pre">None</span></code> for an unknown protocol. For a filesystem with
+multiple protocol aliases, <code class="docutils literal notranslate"><span class="pre">scan_path</span></code> selects the first registered alias in the
+filesystem’s declared order. A selected provider returning <code class="docutils literal notranslate"><span class="pre">None</span></code> uses the generic scan;
+it does not try another alias. Provider lookup, import and scan errors propagate.
+An invalid return type raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>.</p>
+<p>Existing registrations require <code class="docutils literal notranslate"><span class="pre">replace=True</span></code> to overwrite. Replacement changes
+subsequent lookups; LazyFrames already constructed continue using their original scans.
+Registrations take precedence over entry points. Passing a separate registry to
+<code class="docutils literal notranslate"><span class="pre">scan_path</span></code> replaces the default registry for that call.</p>
+<p>Entry points in <code class="docutils literal notranslate"><span class="pre">fsspec_polars.scan_providers</span></code> use the protocol as their name and export
+the provider callable, not a factory. Discovery snapshots the installed entries on the
+first unresolved lookup; only the requested provider is imported and then cached.
+Duplicate entries for a requested protocol raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>; invalid entry-point
+names are ignored. Recursive lookup while importing the same provider raises
+<code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. Import failures can be retried. <code class="docutils literal notranslate"><span class="pre">discover_entry_points=False</span></code> disables
+discovery for that registry.</p>
+<p><code class="docutils literal notranslate"><span class="pre">DEFAULT_SCAN_PROVIDERS</span></code> registers <code class="docutils literal notranslate"><span class="pre">scan_db_relation</span></code> for <code class="docutils literal notranslate"><span class="pre">db+sqlite</span></code>, <code class="docutils literal notranslate"><span class="pre">db+postgres</span></code>,
+<code class="docutils literal notranslate"><span class="pre">db+postgresql</span></code>, <code class="docutils literal notranslate"><span class="pre">db+mysql</span></code>, <code class="docutils literal notranslate"><span class="pre">db+duckdb</span></code>, <code class="docutils literal notranslate"><span class="pre">db+python</span></code>, <code class="docutils literal notranslate"><span class="pre">db+sqlalchemy</span></code> and <code class="docutils literal notranslate"><span class="pre">db+odbc</span></code>.
+Other <code class="docutils literal notranslate"><span class="pre">db+</span></code> protocols need registration for SQL pushdown; otherwise they use the
+generic source scan. The database scanner’s <code class="docutils literal notranslate"><span class="pre">dialect=</span></code> remains a SQLGlot dialect name,
+independent of the database’s SQL dialect registry.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">kafka</span></code> and <code class="docutils literal notranslate"><span class="pre">kafka+offset</span></code> providers use <code class="docutils literal notranslate"><span class="pre">scan_kafka</span></code> for topic and partition nodes
+identified by <code class="docutils literal notranslate"><span class="pre">filesystem.info</span></code>. Rendered Kafka files and paths with query parameters use
+the generic source scan. <code class="docutils literal notranslate"><span class="pre">kafka+time</span></code>, <code class="docutils literal notranslate"><span class="pre">kafka+records</span></code> and <code class="docutils literal notranslate"><span class="pre">kafka+history</span></code> retain the
+generic scan too. Views with schema conversion bypass providers and read their rendered
+files. Direct calls to <code class="docutils literal notranslate"><span class="pre">scan_db_relation</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_db_sql</span></code> and <code class="docutils literal notranslate"><span class="pre">scan_kafka</span></code> do not consult
+the provider registry.</p>
 </section>
 <section id="scan-db-sql">
 <h2><code class="docutils literal notranslate"><span class="pre">scan_db_sql</span></code><a class="headerlink" href="#scan-db-sql" title="Link to this heading">¶</a></h2>
@@ -391,6 +455,9 @@ fallback. SQL rewriting requires the extra.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#scan-path">scan_path</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#scan-providers">Scan providers</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#scan-db-sql">scan_db_sql</a>

@@ -551,8 +551,18 @@ window.runMermaid = runMermaid;</script>
       <span class="fd-link-text">fsspec_polars.paths</span>
     </a>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_polars/providers/index.html">
+      <span class="fd-link-text">fsspec_polars.providers</span>
+    </a>
+  </li>
 </ul>
     </details>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/test_providers/index.html">
+      <span class="fd-link-text">test_providers</span>
+    </a>
   </li>
 </ul>
     </details>
@@ -601,12 +611,18 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">DataSource</span><span class="p">,</span> <span class="n">DataViewFileSystem</span><span class="p">,</span> <span class="n">FileDataSource</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polars.io.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_io_source</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">_apply_local_frame_ops</span><span class="p">,</span> <span class="n">_dialect_from_protocol</span><span class="p">,</span> <span class="n">_normalize_predicate</span><span class="p">,</span> <span class="n">scan_db_relation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">_apply_local_frame_ops</span><span class="p">,</span> <span class="n">_normalize_predicate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.providers</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_SCAN_PROVIDERS</span><span class="p">,</span> <span class="n">ScanProviderRegistry</span>
 
 
 <div class="viewcode-block" id="scan_path">
 <a class="viewcode-back" href="../../autoapi/fsspec_polars/paths/index.html#fsspec_polars.scan_path">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">scan_path</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">storage_options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">LazyFrame</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">scan_path</span><span class="p">(</span>
+    <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">storage_options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">registry</span><span class="p">:</span> <span class="n">ScanProviderRegistry</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pl</span><span class="o">.</span><span class="n">LazyFrame</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Scan the table behind ``path`` as a Polars LazyFrame.</span>
 
 <span class="sd">    ``path`` is a local path, which may be on an fsspec-fuse mount, or an fsspec URL such as</span>
@@ -615,7 +631,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    database relation instead of the file. Database relations take projection, predicate,</span>
 <span class="sd">    and row-limit pushdown through ``scan_db_relation``. Other sources read only the columns</span>
 <span class="sd">    the scan needs and apply the row limit when there is no predicate; the predicate runs</span>
-<span class="sd">    locally.</span>
+<span class="sd">    locally. ``registry`` selects protocol-specific scan providers; the default includes</span>
+<span class="sd">    database and Kafka scans and discovers ``fsspec_polars.scan_providers`` entry points.</span>
 <span class="sd">    """</span>
     <span class="n">fs</span><span class="p">,</span> <span class="n">source_path</span> <span class="o">=</span> <span class="n">_resolve</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">storage_options</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="n">DataViewFileSystem</span><span class="p">):</span>
@@ -624,11 +641,22 @@ window.runMermaid = runMermaid;</script>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="si">}</span><span class="s2"> renders </span><span class="si">{</span><span class="n">entry</span><span class="o">.</span><span class="n">facet</span><span class="si">}</span><span class="s2">, not a table"</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="s2">"converts"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
             <span class="n">fs</span><span class="p">,</span> <span class="n">source_path</span> <span class="o">=</span> <span class="n">fs</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">node</span><span class="o">.</span><span class="n">path</span>
-    <span class="n">protocol</span> <span class="o">=</span> <span class="n">_database_protocol</span><span class="p">(</span><span class="n">fs</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">protocol</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">scan_db_relation</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="n">source_path</span><span class="p">,</span> <span class="n">filesystem</span><span class="o">=</span><span class="n">fs</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="n">_dialect_from_protocol</span><span class="p">(</span><span class="n">protocol</span><span class="p">))</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="n">DataViewFileSystem</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">_scan_file</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="n">source_path</span><span class="p">)</span>
+    <span class="n">registry</span> <span class="o">=</span> <span class="n">DEFAULT_SCAN_PROVIDERS</span> <span class="k">if</span> <span class="n">registry</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">registry</span>
+    <span class="n">provider_fs</span> <span class="o">=</span> <span class="n">fs</span><span class="o">.</span><span class="n">fs</span> <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">fs</span><span class="p">)</span> <span class="ow">is</span> <span class="n">FileDataSource</span> <span class="k">else</span> <span class="n">fs</span>
+    <span class="n">protocols</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">provider_fs</span><span class="p">,</span> <span class="s2">"protocol"</span><span class="p">,</span> <span class="p">())</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">protocols</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">protocols</span> <span class="o">=</span> <span class="p">(</span><span class="n">protocols</span><span class="p">,)</span>
+    <span class="k">for</span> <span class="n">protocol</span> <span class="ow">in</span> <span class="n">protocols</span><span class="p">:</span>
+        <span class="n">provider</span> <span class="o">=</span> <span class="n">registry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">protocol</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">provider</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">scan</span> <span class="o">=</span> <span class="n">provider</span><span class="p">(</span><span class="n">source_path</span><span class="p">,</span> <span class="n">filesystem</span><span class="o">=</span><span class="n">provider_fs</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">scan</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">LazyFrame</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"scan provider for </span><span class="si">{</span><span class="n">protocol</span><span class="si">}</span><span class="s2"> must return a LazyFrame or None"</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">scan</span>
+            <span class="k">break</span>
     <span class="n">source</span> <span class="o">=</span> <span class="n">fs</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="n">DataSource</span><span class="p">)</span> <span class="k">else</span> <span class="n">FileDataSource</span><span class="p">(</span><span class="n">fs</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_scan_source</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">source_path</span><span class="p">)</span></div>
 
@@ -650,15 +678,6 @@ window.runMermaid = runMermaid;</script>
                 <span class="k">pass</span>
         <span class="n">path</span> <span class="o">=</span> <span class="n">local</span>
     <span class="k">return</span> <span class="n">fsspec</span><span class="o">.</span><span class="n">core</span><span class="o">.</span><span class="n">url_to_fs</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="n">storage_options</span> <span class="ow">or</span> <span class="p">{}))</span></div>
-
-
-
-<div class="viewcode-block" id="_database_protocol">
-<a class="viewcode-back" href="../../autoapi/fsspec_polars/paths/index.html#fsspec_polars._database_protocol">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">_database_protocol</span><span class="p">(</span><span class="n">fs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="n">protocol</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="s2">"protocol"</span><span class="p">,</span> <span class="p">())</span>
-    <span class="n">protocols</span> <span class="o">=</span> <span class="n">protocol</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">))</span> <span class="k">else</span> <span class="p">(</span><span class="n">protocol</span><span class="p">,)</span>
-    <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">protocol</span> <span class="k">for</span> <span class="n">protocol</span> <span class="ow">in</span> <span class="n">protocols</span> <span class="k">if</span> <span class="n">protocol</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"db+"</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span></div>
 
 
 

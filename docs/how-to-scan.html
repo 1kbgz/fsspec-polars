@@ -147,8 +147,18 @@
       <span class="fd-link-text">fsspec_polars.paths</span>
     </a>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_polars/providers/index.html">
+      <span class="fd-link-text">fsspec_polars.providers</span>
+    </a>
+  </li>
 </ul>
     </details>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/test_providers/index.html">
+      <span class="fd-link-text">test_providers</span>
+    </a>
   </li>
 </ul>
     </details>
@@ -185,6 +195,9 @@
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#enable-sql-translation">Enable SQL translation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#register-a-backend-s-scan">Register a backend’s scan</a>
   </li>
 </ul>
 </div>
@@ -270,6 +283,34 @@ mounted database view reach the database:</p>
 <p>Unsupported predicates run locally. See <a class="reference internal" href="explanation.html"><span class="std std-doc">Query pushdown and materialization</span></a>
 for the resulting read costs and the <a class="reference internal" href="reference.html"><span class="std std-doc">reference</span></a> for path-query handling.</p>
 </section>
+<section id="register-a-backend-s-scan">
+<h2>Register a backend’s scan<a class="headerlink" href="#register-a-backend-s-scan" title="Link to this heading">¶</a></h2>
+<p>For a custom database protocol that accepts fsspec-db relation paths and returns Arrow
+IPC streams, register the existing relation scanner with its SQLGlot dialect:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_polars</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_scan_provider</span><span class="p">,</span> <span class="n">scan_db_relation</span><span class="p">,</span> <span class="n">scan_path</span>
+
+<span class="n">warehouse_scan</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">scan_db_relation</span><span class="p">,</span> <span class="s2">"db+warehouse"</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="s2">"postgres"</span><span class="p">)</span>
+<span class="n">register_scan_provider</span><span class="p">(</span><span class="s2">"db+warehouse"</span><span class="p">,</span> <span class="n">warehouse_scan</span><span class="p">)</span>
+<span class="n">orders</span> <span class="o">=</span> <span class="n">scan_path</span><span class="p">(</span><span class="s2">"db+warehouse://main/orders"</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"warehouse"</span><span class="p">})</span>
+</pre></div>
+</div>
+<p>The backend must also register its filesystem with fsspec. For a different scan
+implementation, provide a callable accepting <code class="docutils literal notranslate"><span class="pre">path</span></code> and keyword-only <code class="docutils literal notranslate"><span class="pre">filesystem</span></code>,
+returning a LazyFrame. Return <code class="docutils literal notranslate"><span class="pre">None</span></code> for paths that should use the generic source scan.
+Use Polars’ <code class="docutils literal notranslate"><span class="pre">register_io_source</span></code> inside that callable to receive optimizer hints.
+See the <a class="reference internal" href="reference.html#scan-providers"><span class="std std-ref">provider contract</span></a> for filter and limit handling.</p>
+<p>To distribute the provider, export that callable from your package and declare an
+entry point in its <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[project.entry-points.</span><span class="s2">"fsspec_polars.scan_providers"</span><span class="k">]</span>
+<span class="s2">"db+warehouse"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my_warehouse.polars:warehouse_scan"</span>
+</pre></div>
+</div>
+<p>To limit a registration to one application component, create a <code class="docutils literal notranslate"><span class="pre">ScanProviderRegistry</span></code>,
+register the provider there, and pass it as <code class="docutils literal notranslate"><span class="pre">scan_path(...,</span> <span class="pre">registry=registry)</span></code>. Set
+<code class="docutils literal notranslate"><span class="pre">discover_entry_points=False</span></code> on that registry to use only explicit registrations.</p>
+</section>
 </section>
 
 
@@ -316,6 +357,9 @@ for the resulting read costs and the <a class="reference internal" href="referen
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#enable-sql-translation">Enable SQL translation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#register-a-backend-s-scan">Register a backend’s scan</a>
   </li>
 </ul>
 

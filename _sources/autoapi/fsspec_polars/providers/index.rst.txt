@@ -1,0 +1,135 @@
+fsspec_polars.providers
+=======================
+
+.. py:module:: fsspec_polars.providers
+
+.. autoapi-nested-parse::
+
+   Protocol-specific Polars scans and lazy plugin discovery.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_polars.providers.SCAN_PROVIDER_ENTRY_POINT_GROUP
+   fsspec_polars.providers.DEFAULT_SCAN_PROVIDERS
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_polars.providers.ScanProvider
+   fsspec_polars.providers.ScanProviderRegistry
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_polars.providers._protocol
+   fsspec_polars.providers._scan_kafka
+   fsspec_polars.providers.register_scan_provider
+
+
+Module Contents
+---------------
+
+.. py:data:: SCAN_PROVIDER_ENTRY_POINT_GROUP
+   :value: 'fsspec_polars.scan_providers'
+
+
+.. py:class:: ScanProvider
+
+   Bases: :py:obj:`Protocol`
+
+
+   Base class for protocol classes.
+
+   Protocol classes are defined as::
+
+       class Proto(Protocol):
+           def meth(self) -> int:
+               ...
+
+   Such classes are primarily used with static type checkers that recognize
+   structural subtyping (static duck-typing).
+
+   For example::
+
+       class C:
+           def meth(self) -> int:
+               return 0
+
+       def func(x: Proto) -> int:
+           return x.meth()
+
+       func(C())  # Passes static type check
+
+   See PEP 544 for details. Protocol classes decorated with
+   @typing.runtime_checkable act as simple-minded runtime protocols that check
+   only the presence of given attributes, ignoring their type signatures.
+   Protocol classes can be generic, they are defined as::
+
+       class GenProto(Protocol[T]):
+           def meth(self) -> T:
+               ...
+
+
+   .. py:method:: __call__(path: str, *, filesystem: Any) -> polars.LazyFrame | None
+
+      Build a scan, or return None to use the generic scan for this path.
+
+
+
+.. py:function:: _protocol(value: str) -> str
+
+.. py:class:: ScanProviderRegistry(*, discover_entry_points: bool = True)
+
+   Exact protocol registrations. A new registry contains no built-in providers.
+
+
+   .. py:attribute:: _providers
+      :type:  dict[str, ScanProvider]
+
+
+   .. py:attribute:: _discover_entry_points
+      :value: True
+
+
+
+   .. py:attribute:: _entries
+      :type:  dict[str, list[importlib.metadata.EntryPoint]] | None
+      :value: None
+
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:attribute:: _loading
+
+
+   .. py:method:: register(protocol: str, provider: ScanProvider, *, replace: bool = False) -> None
+
+
+   .. py:method:: get(protocol: str) -> ScanProvider | None
+
+      Resolve a provider, loading only the matching entry point. Unknown names return None.
+
+
+
+.. py:function:: _scan_kafka(path: str, *, filesystem: Any) -> polars.LazyFrame | None
+
+.. py:data:: DEFAULT_SCAN_PROVIDERS
+
+.. py:function:: register_scan_provider(protocol: str, provider: ScanProvider, *, replace: bool = False) -> None
+
+   Register a provider in DEFAULT_SCAN_PROVIDERS.
+
+

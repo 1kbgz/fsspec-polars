@@ -13,6 +13,7 @@ Submodules
    /autoapi/fsspec_polars/db/index
    /autoapi/fsspec_polars/kafka/index
    /autoapi/fsspec_polars/paths/index
+   /autoapi/fsspec_polars/providers/index
 
 
 Attributes
@@ -20,7 +21,16 @@ Attributes
 
 .. autoapisummary::
 
+   fsspec_polars.DEFAULT_SCAN_PROVIDERS
    fsspec_polars.__version__
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_polars.ScanProviderRegistry
 
 
 Functions
@@ -32,6 +42,7 @@ Functions
    fsspec_polars.scan_db_sql
    fsspec_polars.scan_kafka
    fsspec_polars.scan_path
+   fsspec_polars.register_scan_provider
 
 
 Package Contents
@@ -57,7 +68,7 @@ Package Contents
    narrow the read still apply. Pushdown needs the ``pushdown`` extra.
 
 
-.. py:function:: scan_path(path: str | os.PathLike[str], *, storage_options: collections.abc.Mapping[str, Any] | None = None) -> polars.LazyFrame
+.. py:function:: scan_path(path: str | os.PathLike[str], *, storage_options: collections.abc.Mapping[str, Any] | None = None, registry: fsspec_polars.providers.ScanProviderRegistry | None = None) -> polars.LazyFrame
 
    Scan the table behind ``path`` as a Polars LazyFrame.
 
@@ -67,7 +78,50 @@ Package Contents
    database relation instead of the file. Database relations take projection, predicate,
    and row-limit pushdown through ``scan_db_relation``. Other sources read only the columns
    the scan needs and apply the row limit when there is no predicate; the predicate runs
-   locally.
+   locally. ``registry`` selects protocol-specific scan providers; the default includes
+   database and Kafka scans and discovers ``fsspec_polars.scan_providers`` entry points.
+
+
+.. py:data:: DEFAULT_SCAN_PROVIDERS
+
+.. py:class:: ScanProviderRegistry(*, discover_entry_points: bool = True)
+
+   Exact protocol registrations. A new registry contains no built-in providers.
+
+
+   .. py:attribute:: _providers
+      :type:  dict[str, ScanProvider]
+
+
+   .. py:attribute:: _discover_entry_points
+      :value: True
+
+
+
+   .. py:attribute:: _entries
+      :type:  dict[str, list[importlib.metadata.EntryPoint]] | None
+      :value: None
+
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:attribute:: _loading
+
+
+   .. py:method:: register(protocol: str, provider: ScanProvider, *, replace: bool = False) -> None
+
+
+   .. py:method:: get(protocol: str) -> ScanProvider | None
+
+      Resolve a provider, loading only the matching entry point. Unknown names return None.
+
+
+
+.. py:function:: register_scan_provider(protocol: str, provider: ScanProvider, *, replace: bool = False) -> None
+
+   Register a provider in DEFAULT_SCAN_PROVIDERS.
 
 
 .. py:data:: __version__

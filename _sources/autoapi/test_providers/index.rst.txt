@@ -1,0 +1,85 @@
+test_providers
+==============
+
+.. py:module:: test_providers
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   test_providers._provider
+   test_providers._entries
+   test_providers.test_registration_requires_explicit_replacement
+   test_providers.test_invalid_protocol
+   test_providers.test_provider_must_be_callable
+   test_providers.test_entry_points_load_only_on_matching_lookup
+   test_providers.test_explicit_registration_overrides_entry_points
+   test_providers.test_duplicate_entry_points_fail_only_for_the_requested_protocol
+   test_providers.test_entry_point_errors_propagate_and_can_be_retried
+   test_providers.test_entry_point_must_export_a_provider
+   test_providers.test_recursive_entry_point_fails_without_deadlock
+   test_providers.test_registration_during_plugin_load_takes_precedence
+   test_providers.test_default_registration_helper
+   test_providers.test_entry_point_scan_reuses_resolved_filesystem
+   test_providers.test_replacement_does_not_change_existing_lazy_frames
+   test_providers.test_protocol_aliases_use_first_registered_provider
+   test_providers.test_registered_database_provider_receives_optimizer_hints
+   test_providers.test_provider_error_is_not_replaced_by_generic_scan
+   test_providers.test_unregistered_or_declined_paths_use_generic_scan
+   test_providers.test_view_provider_gets_underlying_filesystem_and_node
+   test_providers.test_converted_views_bypass_providers
+   test_providers.test_kafka_topic_provider_uses_existing_pushdown
+   test_providers.test_kafka_files_and_explicit_ranges_decline_topic_scan
+
+
+Module Contents
+---------------
+
+.. py:function:: _provider(path, *, filesystem)
+
+.. py:function:: _entries(monkeypatch, entries)
+
+.. py:function:: test_registration_requires_explicit_replacement()
+
+.. py:function:: test_invalid_protocol(protocol)
+
+.. py:function:: test_provider_must_be_callable()
+
+.. py:function:: test_entry_points_load_only_on_matching_lookup(monkeypatch)
+
+.. py:function:: test_explicit_registration_overrides_entry_points(monkeypatch)
+
+.. py:function:: test_duplicate_entry_points_fail_only_for_the_requested_protocol(monkeypatch)
+
+.. py:function:: test_entry_point_errors_propagate_and_can_be_retried(monkeypatch)
+
+.. py:function:: test_entry_point_must_export_a_provider(monkeypatch)
+
+.. py:function:: test_recursive_entry_point_fails_without_deadlock(monkeypatch)
+
+.. py:function:: test_registration_during_plugin_load_takes_precedence(monkeypatch)
+
+.. py:function:: test_default_registration_helper(monkeypatch)
+
+.. py:function:: test_entry_point_scan_reuses_resolved_filesystem(monkeypatch)
+
+.. py:function:: test_replacement_does_not_change_existing_lazy_frames(monkeypatch)
+
+.. py:function:: test_protocol_aliases_use_first_registered_provider(monkeypatch)
+
+.. py:function:: test_registered_database_provider_receives_optimizer_hints(monkeypatch, tmp_path)
+
+.. py:function:: test_provider_error_is_not_replaced_by_generic_scan(monkeypatch)
+
+.. py:function:: test_unregistered_or_declined_paths_use_generic_scan(tmp_path, decline)
+
+.. py:function:: test_view_provider_gets_underlying_filesystem_and_node(monkeypatch)
+
+.. py:function:: test_converted_views_bypass_providers(monkeypatch)
+
+.. py:function:: test_kafka_topic_provider_uses_existing_pushdown(monkeypatch, protocol)
+
+.. py:function:: test_kafka_files_and_explicit_ranges_decline_topic_scan(path)
+

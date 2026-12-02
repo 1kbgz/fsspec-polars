@@ -10,5 +10,6 @@ This page contains auto-generated API reference documentation [#f1]_.
    /autoapi/test_paths/index
    /autoapi/test_kafka/index
    /autoapi/fsspec_polars/index
+   /autoapi/test_providers/index
 
 .. [#f1] Created with `sphinx-autoapi <https://github.com/readthedocs/sphinx-autoapi>`_
