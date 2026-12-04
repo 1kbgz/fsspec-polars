@@ -170,8 +170,15 @@ Generic data-source scans translate comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=
 structured filters. Comparisons require a plain column and a literal with the same scalar
 type and a value within the column's range. Supported scalar columns are signed/unsigned
 8–64-bit integers, strings and booleans. Null tests support any column type.
-Casts, column-to-column comparisons, functions, float/temporal comparisons and membership
-lists containing null remain local. In particular, Polars and fsspec-data have different
+With fsspec-data advertising `ScanRequest.literal_types`, date, timestamp and decimal
+comparisons, membership and ranges also translate. Timestamp literals retain integer
+ticks, including nanoseconds, and require matching timezone labels and exact unit conversion.
+Decimals must fit the source's precision and scale without rounding. Literal casts are
+supported for these types; column casts remain local. Arrow date64 and timestamps whose
+unit or timezone changes on import into Polars also remain local.
+
+Column-to-column comparisons, functions, float comparisons and membership lists containing
+null remain local. In particular, Polars and fsspec-data have different
 NaN comparison rules, so float comparisons are not translated.
 
 This translation requires an fsspec-data installation with `ScanRequest`; it is detected

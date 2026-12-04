@@ -21,6 +21,11 @@ Functions
    test_filters.test_unsupported_filter_remains_local
    test_filters.test_only_supported_conjuncts_are_pushed
    test_filters.test_missing_optional_translator_keeps_predicate_local
+   test_filters.typed_literals
+   test_filters.test_typed_translation_preserves_nanoseconds_and_large_decimals
+   test_filters.test_typed_membership_and_ranges
+   test_filters.test_inexact_typed_predicates_remain_local
+   test_filters.test_old_data_capabilities_keep_typed_filters_local
 
 
 Module Contents
@@ -35,4 +40,14 @@ Module Contents
 .. py:function:: test_only_supported_conjuncts_are_pushed()
 
 .. py:function:: test_missing_optional_translator_keeps_predicate_local(monkeypatch)
+
+.. py:function:: typed_literals(monkeypatch)
+
+.. py:function:: test_typed_translation_preserves_nanoseconds_and_large_decimals(typed_literals)
+
+.. py:function:: test_typed_membership_and_ranges(typed_literals)
+
+.. py:function:: test_inexact_typed_predicates_remain_local(typed_literals)
+
+.. py:function:: test_old_data_capabilities_keep_typed_filters_local(monkeypatch)
 

@@ -25,6 +25,9 @@ Functions
    test_paths.test_rendered_file_uses_registered_codec
    test_paths.test_structured_scan_keeps_residual_columns_and_limits_after_filtering
    test_paths.test_structured_parquet_scan_avoids_pruned_row_group_reads
+   test_paths.typed_frames
+   test_paths.test_typed_source_filters_preserve_residuals_and_limits
+   test_paths.test_normalized_arrow_temporal_columns_keep_filters_local
 
 
 Module Contents
@@ -61,4 +64,10 @@ Module Contents
 .. py:function:: test_structured_scan_keeps_residual_columns_and_limits_after_filtering(tmp_path)
 
 .. py:function:: test_structured_parquet_scan_avoids_pruned_row_group_reads(tmp_path, monkeypatch)
+
+.. py:function:: typed_frames()
+
+.. py:function:: test_typed_source_filters_preserve_residuals_and_limits(tmp_path, monkeypatch, values, literal)
+
+.. py:function:: test_normalized_arrow_temporal_columns_keep_filters_local(dtype, values)
 
