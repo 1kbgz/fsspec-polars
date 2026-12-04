@@ -135,3 +135,28 @@ entry point in its `pyproject.toml`:
 To limit a registration to one application component, create a `ScanProviderRegistry`,
 register the provider there, and pass it as `scan_path(..., registry=registry)`. Set
 `discover_entry_points=False` on that registry to use only explicit registrations.
+
+## Filter timestamp and decimal columns
+
+When fsspec-data exposes `ScanRequest.literal_types`, the adapter translates compatible
+temporal and decimal literals without converting them to floats or losing nanoseconds:
+
+```python
+from decimal import Decimal
+import polars as pl
+from fsspec_polars import scan_path
+
+orders = scan_path("orders.parquet")
+result = (
+    orders.filter(
+        (pl.col("created_at") >= pl.lit(1796342400000000001).cast(pl.Datetime("ns", "UTC")))
+        & (pl.col("amount") >= Decimal("100.00"))
+    )
+    .select("order_id")
+    .collect()
+)
+```
+
+Here `created_at` is a UTC nanosecond timestamp and `amount` is a decimal column. If a
+literal cannot be represented exactly by the source, its filter runs locally before
+projection and limits. Older fsspec-data installations use the same local fallback.
