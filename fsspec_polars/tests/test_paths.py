@@ -279,3 +279,72 @@ def test_structured_parquet_scan_avoids_pruned_row_group_reads(tmp_path, monkeyp
             end = start + chunk.total_compressed_size
             assert not any(a is not None and a >= 0 and a < end and (b is None or b > start) for a, b in reads)
     assert reads
+
+
+def typed_frames():
+    from datetime import date
+    from decimal import Decimal
+
+    return [
+        (pl.Series("value", [date(1969, 12, 31), None, date(1970, 1, 1), date(1970, 1, 2)]), pl.lit(date(1970, 1, 1))),
+        (pl.Series("value", [-1, None, 0, 1]).cast(pl.Datetime("ns")), pl.lit(0).cast(pl.Datetime("ns"))),
+        (pl.Series("value", [-1, None, 0, 1]).cast(pl.Datetime("us", "UTC")), pl.lit(0).cast(pl.Datetime("us", "UTC"))),
+        (pl.Series("value", [Decimal("-1.20"), None, Decimal("0.00"), Decimal("1.20")], dtype=pl.Decimal(10, 2)), pl.lit(Decimal("0.00"))),
+    ]
+
+
+@pytest.mark.parametrize("values,literal", typed_frames())
+def test_typed_source_filters_preserve_residuals_and_limits(tmp_path, monkeypatch, values, literal):
+    import fsspec_data
+    import pyarrow.parquet as pq
+
+    if not getattr(getattr(fsspec_data, "ScanRequest", None), "literal_types", ()):
+        pytest.skip("needs typed filter support")
+    path = tmp_path / "typed.parquet"
+    frame = pl.DataFrame([values, pl.Series("label", ["a", "b", "c", "d"])])
+    pq.write_table(frame.to_arrow(), path, row_group_size=2, write_page_index=True)
+    source = FileDataSource(fsspec.filesystem("file"))
+    original = source.scan_request
+    calls = []
+
+    def recording(path, request, **options):
+        calls.append((request, options))
+        return original(path, request, **options)
+
+    monkeypatch.setattr(source, "scan_request", recording)
+    for predicate in [pl.col("value") >= literal, (pl.col("value") >= literal) & pl.col("label").str.contains("d")]:
+        calls.clear()
+        actual = pl.concat(paths_mod._source_frames(source, str(path), ["label"], predicate, 1, 1))
+        assert actual.equals(frame.filter(predicate).select("label").head(1))
+        assert calls[0][0].filter["value"]["type"] in {"date", "timestamp", "decimal"}
+        assert calls[0][0].columns == ("label",)
+        assert calls[0][1]["row_limit"] == (None if "label" in predicate.meta.root_names() else 1)
+    assert (
+        scan_path(path)
+        .filter(pl.col("value") >= literal)
+        .select("label")
+        .head(1)
+        .collect()
+        .equals(frame.filter(pl.col("value") >= literal).select("label").head(1))
+    )
+
+
+@pytest.mark.parametrize("dtype,values", [(pa.timestamp("s"), [0, 1]), (pa.date64(), [0, 86_400_000])])
+def test_normalized_arrow_temporal_columns_keep_filters_local(dtype, values):
+    from datetime import date, datetime
+
+    table = pa.table({"value": pa.array(values, type=dtype), "label": ["a", "b"]})
+
+    class Source(DataSource):
+        def schema(self, path):
+            return table.schema
+
+        def scan(self, path, *, batch_size=1024, row_limit=None, byte_limit=None):
+            return iter(table.to_batches(max_chunksize=batch_size))
+
+        def scan_request(self, path, request, **options):
+            pytest.fail("normalized temporal comparison must stay local")
+
+    predicate = pl.col("value") > (datetime(1970, 1, 1, microsecond=500) if pa.types.is_timestamp(dtype) else date(1970, 1, 1))
+    actual = pl.concat(paths_mod._source_frames(Source(), "rows", ["label"], predicate, None, 1))
+    assert actual.to_dicts() == [{"label": "b"}]

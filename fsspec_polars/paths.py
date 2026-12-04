@@ -149,7 +149,18 @@ def _source_frames(
     filter = None
     residual = predicate
     if predicate is not None and request_type is not None and callable(scan_request):
-        schema = cast(pl.DataFrame, pl.from_arrow(source.schema(path).empty_table())).schema
+        arrow_schema = source.schema(path)
+        schema = cast(pl.DataFrame, pl.from_arrow(arrow_schema.empty_table())).schema
+        for field in arrow_schema:
+            # Polars normalizes date64 and second timestamps on import. Keep comparisons
+            # local when that conversion changes the representation seen by the source.
+            dtype = schema[field.name]
+            if pa.types.is_date64(field.type) or (
+                pa.types.is_timestamp(field.type)
+                and isinstance(dtype, pl.Datetime)
+                and (field.type.unit != dtype.time_unit or field.type.tz != dtype.time_zone)
+            ):
+                schema[field.name] = pl.Object
         filter, residual = _data_plan(predicate, schema)
     columns = _read_columns(with_columns, residual)
     remaining = n_rows
