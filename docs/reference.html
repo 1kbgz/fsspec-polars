@@ -251,7 +251,7 @@
 <td><p>Existing filesystem; takes precedence over <code class="docutils literal notranslate"><span class="pre">storage_options</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">schema:</span> <span class="pre">Mapping[str,</span> <span class="pre">pl.DataType]</span> <span class="pre">|</span> <span class="pre">None</span></code></p></td>
-<td><p>Source schema. If absent, inferred by a zero-row read.</p></td>
+<td><p>Source schema. Defaults to the inferred relation schema.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dialect:</span> <span class="pre">str</span> <span class="pre">|</span> <span class="pre">None</span></code></p></td>
 <td><p>SQL dialect override.</p></td>
@@ -260,7 +260,11 @@
 </table>
 <p>The read path uses <code class="docutils literal notranslate"><span class="pre">.arrow</span></code>; recognized <code class="docutils literal notranslate"><span class="pre">.parquet</span></code>, <code class="docutils literal notranslate"><span class="pre">.csv</span></code>, and <code class="docutils literal notranslate"><span class="pre">.jsonl</span></code> suffixes
 are replaced. The backend must return Arrow IPC stream bytes from <code class="docutils literal notranslate"><span class="pre">cat_file</span></code>.
-Optimizer hints replace existing <code class="docutils literal notranslate"><span class="pre">columns</span></code>, <code class="docutils literal notranslate"><span class="pre">where</span></code>, and <code class="docutils literal notranslate"><span class="pre">limit</span></code> query parameters;
+Schema inference starts with a zero-row read. If a column has Arrow’s null type
+and the filesystem provides a relation schema, the scan uses it to resolve the
+column type. SQLAlchemy may read the relation to infer types from its rows.
+Pass <code class="docutils literal notranslate"><span class="pre">schema=</span></code> to avoid this read or to type columns in an empty table.</p>
+<p>Optimizer hints replace existing <code class="docutils literal notranslate"><span class="pre">columns</span></code>, <code class="docutils literal notranslate"><span class="pre">where</span></code>, and <code class="docutils literal notranslate"><span class="pre">limit</span></code> query parameters;
 other query parameters remain. Original values of those three keys are not source
 constraints.</p>
 </section>

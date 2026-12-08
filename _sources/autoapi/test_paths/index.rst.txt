@@ -16,6 +16,7 @@ Functions
    test_paths.test_scan_path_rejects_files_that_are_not_tables
    test_paths.test_scan_path_resolves_mounted_paths
    test_paths.test_scan_path_pushes_queries_on_database_views_to_the_database
+   test_paths.test_scan_nested_manifest_through_data_view
    test_paths.test_source_frames_apply_projection_predicate_and_limit_per_batch
    test_paths.test_sources_read_only_the_projected_and_filtered_columns
    test_paths.test_rendered_files_are_read_by_their_format
@@ -46,6 +47,8 @@ Module Contents
 .. py:function:: test_scan_path_resolves_mounted_paths(memory, monkeypatch, tmp_path)
 
 .. py:function:: test_scan_path_pushes_queries_on_database_views_to_the_database(tmp_path, monkeypatch)
+
+.. py:function:: test_scan_nested_manifest_through_data_view(tmp_path)
 
 .. py:function:: test_source_frames_apply_projection_predicate_and_limit_per_batch(memory)
 

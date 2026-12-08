@@ -24,6 +24,8 @@ Functions
    test_all.test_scan_db_relation_pushes_supported_predicate
    test_all.test_scan_db_relation_filters_locally_when_predicate_is_not_supported
    test_all.test_scan_db_relation_reads_registered_fsspec_db
+   test_all.test_sqlalchemy_relation_infers_types_for_filtered_rows
+   test_all.test_sqlalchemy_empty_relation_preserves_explicit_schema
    test_all.test_scan_db_relation_pushes_real_polars_predicate_to_fsspec_db
    test_all.test_scan_db_sql_uses_query_pushdown
    test_all.test_scan_db_sql_filters_locally_when_sql_pushdown_fails
@@ -79,6 +81,10 @@ Module Contents
 .. py:function:: test_scan_db_relation_filters_locally_when_predicate_is_not_supported(monkeypatch)
 
 .. py:function:: test_scan_db_relation_reads_registered_fsspec_db(tmp_path)
+
+.. py:function:: test_sqlalchemy_relation_infers_types_for_filtered_rows(tmp_path, path)
+
+.. py:function:: test_sqlalchemy_empty_relation_preserves_explicit_schema(tmp_path)
 
 .. py:function:: test_scan_db_relation_pushes_real_polars_predicate_to_fsspec_db(tmp_path)
 

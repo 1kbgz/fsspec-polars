@@ -25,7 +25,7 @@ Functions
    fsspec_polars.db._schema_from_relation
    fsspec_polars.db._schema_from_sql
    fsspec_polars.db._relation_arrow_path
-   fsspec_polars.db._with_arrow_extension
+   fsspec_polars.db._relation_path
    fsspec_polars.db._read_arrow_frame
    fsspec_polars.db._normalize_predicate
    fsspec_polars.db._predicate_to_sql
@@ -64,7 +64,7 @@ Module Contents
 
 .. py:function:: _relation_arrow_path(path: str, *, columns: collections.abc.Sequence[str] | None = None, where: str | None = None, limit: int | None = None) -> str
 
-.. py:function:: _with_arrow_extension(path: str) -> str
+.. py:function:: _relation_path(path: str) -> str
 
 .. py:function:: _read_arrow_frame(data: bytes | bytearray | memoryview | pyarrow.Buffer) -> polars.DataFrame
 

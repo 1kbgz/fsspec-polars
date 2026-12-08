@@ -222,6 +222,9 @@
     <a href="#test_paths.test_scan_path_pushes_queries_on_database_views_to_the_database">test_scan_path_pushes_queries_on_database_views_to_the_database()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#test_paths.test_scan_nested_manifest_through_data_view">test_scan_nested_manifest_through_data_view()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#test_paths.test_source_frames_apply_projection_predicate_and_limit_per_batch">test_source_frames_apply_projection_predicate_and_limit_per_batch()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -300,40 +303,43 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_scan_path_pushes_queries_on_database_views_to_the_database" title="test_paths.test_scan_path_pushes_queries_on_database_views_to_the_database"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_scan_path_pushes_queries_on_database_views_to_the_database</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_source_frames_apply_projection_predicate_and_limit_per_batch" title="test_paths.test_source_frames_apply_projection_predicate_and_limit_per_batch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_source_frames_apply_projection_predicate_and_limit_per_batch</span></code></a>(memory)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_scan_nested_manifest_through_data_view" title="test_paths.test_scan_nested_manifest_through_data_view"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_scan_nested_manifest_through_data_view</span></code></a>(tmp_path)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_sources_read_only_the_projected_and_filtered_columns" title="test_paths.test_sources_read_only_the_projected_and_filtered_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_sources_read_only_the_projected_and_filtered_columns</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_source_frames_apply_projection_predicate_and_limit_per_batch" title="test_paths.test_source_frames_apply_projection_predicate_and_limit_per_batch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_source_frames_apply_projection_predicate_and_limit_per_batch</span></code></a>(memory)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_rendered_files_are_read_by_their_format" title="test_paths.test_rendered_files_are_read_by_their_format"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rendered_files_are_read_by_their_format</span></code></a>(memory)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_sources_read_only_the_projected_and_filtered_columns" title="test_paths.test_sources_read_only_the_projected_and_filtered_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_sources_read_only_the_projected_and_filtered_columns</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_scan_path_reads_local_files_without_fsspec_fuse" title="test_paths.test_scan_path_reads_local_files_without_fsspec_fuse"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_scan_path_reads_local_files_without_fsspec_fuse</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_rendered_files_are_read_by_their_format" title="test_paths.test_rendered_files_are_read_by_their_format"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rendered_files_are_read_by_their_format</span></code></a>(memory)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_sources_are_read_on_one_thread_however_polars_advances_them" title="test_paths.test_sources_are_read_on_one_thread_however_polars_advances_them"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_sources_are_read_on_one_thread_however_polars_advances_them</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_scan_path_reads_local_files_without_fsspec_fuse" title="test_paths.test_scan_path_reads_local_files_without_fsspec_fuse"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_scan_path_reads_local_files_without_fsspec_fuse</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_source_errors_reach_the_scan" title="test_paths.test_source_errors_reach_the_scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_source_errors_reach_the_scan</span></code></a>(memory)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_sources_are_read_on_one_thread_however_polars_advances_them" title="test_paths.test_sources_are_read_on_one_thread_however_polars_advances_them"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_sources_are_read_on_one_thread_however_polars_advances_them</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_rendered_file_uses_registered_codec" title="test_paths.test_rendered_file_uses_registered_codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rendered_file_uses_registered_codec</span></code></a>(monkeypatch)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_source_errors_reach_the_scan" title="test_paths.test_source_errors_reach_the_scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_source_errors_reach_the_scan</span></code></a>(memory)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_structured_scan_keeps_residual_columns_and_limits_after_filtering" title="test_paths.test_structured_scan_keeps_residual_columns_and_limits_after_filtering"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_structured_scan_keeps_residual_columns_and_limits_after_filtering</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_rendered_file_uses_registered_codec" title="test_paths.test_rendered_file_uses_registered_codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rendered_file_uses_registered_codec</span></code></a>(monkeypatch)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_structured_parquet_scan_avoids_pruned_row_group_reads" title="test_paths.test_structured_parquet_scan_avoids_pruned_row_group_reads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_structured_parquet_scan_avoids_pruned_row_group_reads</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_structured_scan_keeps_residual_columns_and_limits_after_filtering" title="test_paths.test_structured_scan_keeps_residual_columns_and_limits_after_filtering"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_structured_scan_keeps_residual_columns_and_limits_after_filtering</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.typed_frames" title="test_paths.typed_frames"><code class="xref py py-obj docutils literal notranslate"><span class="pre">typed_frames</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_structured_parquet_scan_avoids_pruned_row_group_reads" title="test_paths.test_structured_parquet_scan_avoids_pruned_row_group_reads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_structured_parquet_scan_avoids_pruned_row_group_reads</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_typed_source_filters_preserve_residuals_and_limits" title="test_paths.test_typed_source_filters_preserve_residuals_and_limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_source_filters_preserve_residuals_and_limits</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.typed_frames" title="test_paths.typed_frames"><code class="xref py py-obj docutils literal notranslate"><span class="pre">typed_frames</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_normalized_arrow_temporal_columns_keep_filters_local" title="test_paths.test_normalized_arrow_temporal_columns_keep_filters_local"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_normalized_arrow_temporal_columns_keep_filters_local</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#test_paths.test_typed_source_filters_preserve_residuals_and_limits" title="test_paths.test_typed_source_filters_preserve_residuals_and_limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_source_filters_preserve_residuals_and_limits</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#test_paths.test_normalized_arrow_temporal_columns_keep_filters_local" title="test_paths.test_normalized_arrow_temporal_columns_keep_filters_local"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_normalized_arrow_temporal_columns_keep_filters_local</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -374,6 +380,11 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="test_paths.test_scan_path_pushes_queries_on_database_views_to_the_database">
 <span class="sig-prename descclassname"><span class="pre">test_paths.</span></span><span class="sig-name descname"><span class="pre">test_scan_path_pushes_queries_on_database_views_to_the_database</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monkeypatch</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#test_paths.test_scan_path_pushes_queries_on_database_views_to_the_database" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="test_paths.test_scan_nested_manifest_through_data_view">
+<span class="sig-prename descclassname"><span class="pre">test_paths.</span></span><span class="sig-name descname"><span class="pre">test_scan_nested_manifest_through_data_view</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#test_paths.test_scan_nested_manifest_through_data_view" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -498,6 +509,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#test_paths.test_scan_path_pushes_queries_on_database_views_to_the_database">test_scan_path_pushes_queries_on_database_views_to_the_database()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#test_paths.test_scan_nested_manifest_through_data_view">test_scan_nested_manifest_through_data_view()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#test_paths.test_source_frames_apply_projection_predicate_and_limit_per_batch">test_source_frames_apply_projection_predicate_and_limit_per_batch()</a>
