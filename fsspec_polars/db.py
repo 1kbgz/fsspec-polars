@@ -49,6 +49,9 @@ def scan_db_relation(
             limit=n_rows if residual is None else None,
         )
         frame = _read_arrow_frame(fs.cat_file(read_path))
+        untyped = {name: source_schema[name] for name, dtype in frame.schema.items() if dtype == pl.Null and name in source_schema}
+        if untyped:
+            frame = frame.cast(pl.Schema(untyped))
         frame = _apply_local_frame_ops(frame, with_columns, residual, n_rows)
         yield from _yield_frame(frame, batch_size)
 
@@ -111,7 +114,13 @@ def _dialect_from_protocol(protocol: str) -> str | None:
 
 def _schema_from_relation(fs: Any, path: str) -> dict[str, pl.DataType]:
     frame = _read_arrow_frame(fs.cat_file(_relation_arrow_path(path, limit=0)))
-    return dict(frame.schema)
+    schema = dict(frame.schema)
+    relation_schema = getattr(fs, "schema", None)
+    if pl.Null in schema.values() and callable(relation_schema):
+        relation = _relation_path(urlsplit(path).path)
+        inferred = pl.DataFrame(relation_schema(relation).empty_table()).schema
+        schema.update({name: inferred[name] for name, dtype in schema.items() if dtype == pl.Null and name in inferred})
+    return schema
 
 
 def _schema_from_sql(fs: Any, sql: str) -> dict[str, pl.DataType]:
@@ -135,14 +144,14 @@ def _relation_arrow_path(
         query.append(("where", where))
     if limit is not None:
         query.append(("limit", str(limit)))
-    return urlunsplit(("", "", _with_arrow_extension(parsed.path), urlencode(query, safe=","), parsed.fragment))
+    return urlunsplit(("", "", f"{_relation_path(parsed.path)}.arrow", urlencode(query, safe=","), parsed.fragment))
 
 
-def _with_arrow_extension(path: str) -> str:
+def _relation_path(path: str) -> str:
     for extension in _RELATION_EXTENSIONS:
         if path.endswith(extension):
-            return path[: -len(extension)] + ".arrow"
-    return f"{path}.arrow"
+            return path.removesuffix(extension)
+    return path
 
 
 def _read_arrow_frame(data: bytes | bytearray | memoryview | pa.Buffer) -> pl.DataFrame:

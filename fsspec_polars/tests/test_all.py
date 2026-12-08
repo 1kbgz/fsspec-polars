@@ -112,6 +112,43 @@ def test_scan_db_relation_reads_registered_fsspec_db(tmp_path):
     assert frame.to_dict(as_series=False) == {"name": ["grace"]}
 
 
+@pytest.mark.parametrize("path", ["/main/users", "/main/users.parquet"])
+def test_sqlalchemy_relation_infers_types_for_filtered_rows(tmp_path, path):
+    from sqlalchemy import create_engine
+
+    engine = create_engine(f"sqlite:///{tmp_path}/users.db")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("CREATE TABLE users (id INTEGER, name TEXT)")
+            connection.exec_driver_sql("INSERT INTO users VALUES (1, NULL), (2, 'ada')")
+        users = scan_db_relation("db+sqlalchemy", path, storage_options={"engine": engine})
+        assert users.collect_schema() == {"id": pl.Int64, "name": pl.String}
+        assert users.filter(pl.col("id") == 2).select("name").collect().to_series().to_list() == ["ada"]
+        nulls = users.filter(pl.col("id") == 1).select("name").collect()
+        assert nulls.schema == {"name": pl.String}
+        assert nulls.to_series().to_list() == [None]
+        empty = users.filter(pl.col("id") > 2).collect()
+        assert empty.is_empty()
+        assert empty.schema == users.collect_schema()
+    finally:
+        engine.dispose()
+
+
+def test_sqlalchemy_empty_relation_preserves_explicit_schema(tmp_path):
+    from sqlalchemy import create_engine
+
+    engine = create_engine(f"sqlite:///{tmp_path}/users.db")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("CREATE TABLE users (id INTEGER)")
+        users = scan_db_relation("db+sqlalchemy", "/main/users", storage_options={"engine": engine}, schema={"id": pl.Int64()})
+        empty = users.collect()
+        assert empty.is_empty()
+        assert empty.schema == {"id": pl.Int64}
+    finally:
+        engine.dispose()
+
+
 def test_scan_db_relation_pushes_real_polars_predicate_to_fsspec_db(tmp_path):
     pytest.importorskip("polars_io_tools")
 
