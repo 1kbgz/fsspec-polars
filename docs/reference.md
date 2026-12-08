@@ -15,11 +15,16 @@ scan_db_relation(protocol, path, *, storage_options=None, filesystem=None,
 | `path: str`                                 | Database relation path, such as `/main/users`.                |
 | `storage_options: Mapping \| None`          | Constructor options; defaults to an empty mapping.            |
 | `filesystem`                                | Existing filesystem; takes precedence over `storage_options`. |
-| `schema: Mapping[str, pl.DataType] \| None` | Source schema. If absent, inferred by a zero-row read.        |
+| `schema: Mapping[str, pl.DataType] \| None` | Source schema. Defaults to the inferred relation schema.      |
 | `dialect: str \| None`                      | SQL dialect override.                                         |
 
 The read path uses `.arrow`; recognized `.parquet`, `.csv`, and `.jsonl` suffixes
 are replaced. The backend must return Arrow IPC stream bytes from `cat_file`.
+Schema inference starts with a zero-row read. If a column has Arrow's null type
+and the filesystem provides a relation schema, the scan uses it to resolve the
+column type. SQLAlchemy may read the relation to infer types from its rows.
+Pass `schema=` to avoid this read or to type columns in an empty table.
+
 Optimizer hints replace existing `columns`, `where`, and `limit` query parameters;
 other query parameters remain. Original values of those three keys are not source
 constraints.
