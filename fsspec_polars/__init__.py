@@ -3,7 +3,7 @@ from .kafka import scan_kafka
 from .paths import scan_path
 from .providers import DEFAULT_SCAN_PROVIDERS, ScanProviderRegistry, register_scan_provider
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "DEFAULT_SCAN_PROVIDERS",
