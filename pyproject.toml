@@ -32,7 +32,7 @@ classifiers = [
 
 dependencies = [
     "fsspec",
-    "fsspec-data>=0.9.0,<0.12",
+    "fsspec-data>=0.9.0,<0.13",
     "fsspec-db>=0.7.0,<0.8",
     "polars",
     "pyarrow",
@@ -154,6 +154,11 @@ module = "fsspec_polars"
 path = "."
 env = { PYO3_BUILD_EXTENSION_MODULE = "1" }
 
+[[tool.hatch.build.hooks.hatch-rs.artifacts]]
+name = "fsspec_polars"
+manifest = "Cargo.toml"
+destination = "fsspec_polars/{python_extension_name}"
+
 [tool.hatch.build.targets.sdist]
 packages = [
     "fsspec_polars",
@@ -171,11 +176,6 @@ exclude = [
 ]
 
 [tool.hatch.build.targets.wheel]
-artifacts = [
-    "fsspec_polars/*.dll",
-    "fsspec_polars/*.dylib",
-    "fsspec_polars/*.so",
-]
 packages = [
     "fsspec_polars",
 ]

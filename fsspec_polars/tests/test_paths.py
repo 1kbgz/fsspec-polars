@@ -106,6 +106,17 @@ def test_scan_path_pushes_queries_on_database_views_to_the_database(tmp_path, mo
     assert "amount" in query["where"]
 
 
+def test_scan_nested_manifest_through_data_view(tmp_path):
+    data = pytest.importorskip("fsspec_data", minversion="0.12.0")
+    table = data.ManifestTable(tmp_path)
+    batch = pa.record_batch({"offset": [4, 4, 5], "value": [{"id": 7}, {"id": 8}, {"id": 9}]})
+    with table.open_writer(batch.schema) as writer:
+        writer.write_batch(batch, expected_position=0, key="batch")
+
+    scan = scan_path("dataview://orders.parquet", storage_options={"fo": "orders", "source": table.as_source("orders")})
+    assert scan.filter(pl.col("offset") == 4).select(pl.col("value").struct.field("id")).collect().to_dicts() == [{"id": 7}, {"id": 8}]
+
+
 def test_source_frames_apply_projection_predicate_and_limit_per_batch(memory):
     source = FileDataSource(memory)
     frames = list(paths_mod._source_frames(source, "/data/orders.csv", ["amount"], pl.col("customer") == "a", 1, 1))
@@ -339,7 +350,8 @@ def test_normalized_arrow_temporal_columns_keep_filters_local(dtype, values):
         def schema(self, path):
             return table.schema
 
-        def scan(self, path, *, batch_size=1024, row_limit=None, byte_limit=None):
+        def scan(self, path, *, request=None, batch_size=1024, row_limit=None, byte_limit=None):
+            assert request is None
             return iter(table.to_batches(max_chunksize=batch_size))
 
         def scan_request(self, path, request, **options):
