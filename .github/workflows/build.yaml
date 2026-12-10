@@ -86,12 +86,14 @@ jobs:
         if: matrix.target == 'native'
 
       # The DB wheel can select an older fsspec-data in the main test environment.
-      - name: Test path scans with fsspec-data 0.12
+      - name: Test path scans with fsspec-data 0.12 and 0.13
         if: matrix.platform.name == 'ubuntu-24.04'
         run: |
-          uv run --no-project --isolated --with 'fsspec-data==0.12.*' --with polars --with 'polars-io-tools>=0.2.8' --with pytest-cov \
-            python -m pytest fsspec_polars/tests/test_paths.py \
-            --override-ini=addopts= --cov=fsspec_polars --cov-append --cov-report=xml
+          for version in 0.12 0.13; do
+            uv run --no-project --isolated --with "fsspec-data==$version.*" --with polars --with 'polars-io-tools>=0.2.8' --with pytest-cov \
+              python -m pytest fsspec_polars/tests/test_paths.py \
+              --override-ini=addopts= --cov=fsspec_polars --cov-append --cov-report=xml
+          done
 
       - name: Build and test Pyodide wheel
         run: make test-pyodide
