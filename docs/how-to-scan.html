@@ -215,6 +215,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#filter-timestamp-and-decimal-columns">Filter timestamp and decimal columns</a>
   </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#query-prices-across-daily-manifests">Query prices across daily manifests</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -367,6 +370,30 @@ temporal and decimal literals without converting them to floats or losing nanose
 literal cannot be represented exactly by the source, its filter runs locally before
 projection and limits. Older fsspec-data installations use the same local fallback.</p>
 </section>
+<section id="query-prices-across-daily-manifests">
+<h2>Query prices across daily manifests<a class="headerlink" href="#query-prices-across-daily-manifests" title="Link to this heading">¶</a></h2>
+<p>With a version of fsspec-data that provides <code class="docutils literal notranslate"><span class="pre">ManifestDataset</span></code>, point the view
+at its <code class="docutils literal notranslate"><span class="pre">rows</span></code> table. Filter on <code class="docutils literal notranslate"><span class="pre">_partition</span></code> to select dates and on <code class="docutils literal notranslate"><span class="pre">price</span></code> to
+filter rows in the selected snapshots.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ManifestDataset</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_polars</span><span class="w"> </span><span class="kn">import</span> <span class="n">scan_path</span>
+
+<span class="n">prices</span> <span class="o">=</span> <span class="n">ManifestDataset</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"live"</span><span class="p">:</span> <span class="s2">"/data/prices/live"</span><span class="p">,</span> <span class="s2">"archive"</span><span class="p">:</span> <span class="s2">"s3://prices/archive"</span><span class="p">},</span>
+    <span class="n">start</span><span class="o">=</span><span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="n">stop</span><span class="o">=</span><span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">scan_path</span><span class="p">(</span><span class="s2">"dataview://rows.parquet"</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="n">prices</span><span class="p">})</span>
+<span class="n">result</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">rows</span><span class="o">.</span><span class="n">filter</span><span class="p">((</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"_partition"</span><span class="p">)</span> <span class="o">==</span> <span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"price"</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">100</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"price"</span><span class="p">,</span> <span class="s2">"_member"</span><span class="p">,</span> <span class="s2">"_generation"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">collect</span><span class="p">()</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</section>
 </section>
 
 
@@ -422,6 +449,9 @@ projection and limits. Older fsspec-data installations use the same local fallba
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#filter-timestamp-and-decimal-columns">Filter timestamp and decimal columns</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#query-prices-across-daily-manifests">Query prices across daily manifests</a>
   </li>
 </ul>
 

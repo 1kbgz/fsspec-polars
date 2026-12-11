@@ -29,6 +29,7 @@ Functions
    test_paths.typed_frames
    test_paths.test_typed_source_filters_preserve_residuals_and_limits
    test_paths.test_normalized_arrow_temporal_columns_keep_filters_local
+   test_paths.test_scan_manifest_dates_and_provenance
 
 
 Module Contents
@@ -73,4 +74,6 @@ Module Contents
 .. py:function:: test_typed_source_filters_preserve_residuals_and_limits(tmp_path, monkeypatch, values, literal)
 
 .. py:function:: test_normalized_arrow_temporal_columns_keep_filters_local(dtype, values)
+
+.. py:function:: test_scan_manifest_dates_and_provenance(tmp_path)
 
