@@ -360,3 +360,22 @@ def test_normalized_arrow_temporal_columns_keep_filters_local(dtype, values):
     predicate = pl.col("value") > (datetime(1970, 1, 1, microsecond=500) if pa.types.is_timestamp(dtype) else date(1970, 1, 1))
     actual = pl.concat(paths_mod._source_frames(Source(), "rows", ["label"], predicate, None, 1))
     assert actual.to_dicts() == [{"label": "b"}]
+
+
+def test_scan_manifest_dates_and_provenance(tmp_path):
+    from datetime import date
+
+    import fsspec_data as data
+
+    if not hasattr(data, "ManifestDataset"):
+        pytest.skip("requires fsspec-data with manifest dataset discovery")
+    for day in (1, 2, 3):
+        table = data.ManifestTable(tmp_path / f"2026-05-0{day}")
+        batch = pa.record_batch({"price": [day, day + 10]})
+        with table.open_writer(batch.schema) as writer:
+            writer.write_batch(batch, expected_position=0, key="prices")
+    ds = data.ManifestDataset({"live": tmp_path}, schema=batch.schema)
+    next((tmp_path / "2026-05-03" / "manifests").rglob("manifest.json")).write_bytes(b"unreadable")
+    scan = scan_path("dataview://rows.parquet", storage_options={"fo": "rows", "source": ds})
+    result = scan.filter((pl.col("_partition") < date(2026, 5, 3)) & (pl.col("price") > 10)).select("price", "_member", "_generation").collect()
+    assert result.to_dicts() == [{"price": i, "_member": "live", "_generation": 0} for i in (11, 12)]
