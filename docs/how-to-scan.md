@@ -160,3 +160,28 @@ result = (
 Here `created_at` is a UTC nanosecond timestamp and `amount` is a decimal column. If a
 literal cannot be represented exactly by the source, its filter runs locally before
 projection and limits. Older fsspec-data installations use the same local fallback.
+
+## Query prices across daily manifests
+
+With a version of fsspec-data that provides `ManifestDataset`, point the view
+at its `rows` table. Filter on `_partition` to select dates and on `price` to
+filter rows in the selected snapshots.
+
+```python
+from datetime import date
+import polars as pl
+from fsspec_data import ManifestDataset
+from fsspec_polars import scan_path
+
+prices = ManifestDataset(
+    {"live": "/data/prices/live", "archive": "s3://prices/archive"},
+    start=date(2026, 1, 1),
+    stop=date(2026, 2, 1),
+)
+rows = scan_path("dataview://rows.parquet", storage_options={"source": prices})
+result = (
+    rows.filter((pl.col("_partition") == date(2026, 1, 5)) & (pl.col("price") > 100))
+    .select("price", "_member", "_generation")
+    .collect()
+)
+```
