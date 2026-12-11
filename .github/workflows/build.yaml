@@ -86,10 +86,10 @@ jobs:
         if: matrix.target == 'native'
 
       # The DB wheel can select an older fsspec-data in the main test environment.
-      - name: Test path scans with fsspec-data 0.12 and 0.13
+      - name: Test path scans with supported fsspec-data versions
         if: matrix.platform.name == 'ubuntu-24.04'
         run: |
-          for version in 0.12 0.13; do
+          for version in 0.12 0.13 0.14; do
             uv run --no-project --isolated --with "fsspec-data==$version.*" --with polars --with 'polars-io-tools>=0.2.8' --with pytest-cov \
               python -m pytest fsspec_polars/tests/test_paths.py \
               --override-ini=addopts= --cov=fsspec_polars --cov-append --cov-report=xml
